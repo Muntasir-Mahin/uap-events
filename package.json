@@ -16,6 +16,7 @@
     "@fontsource/bowlby-one": "^5.3.1",
     "@fontsource/caprasimo": "^5.3.1",
     "@fontsource/gloock": "^5.3.1",
+    "@fontsource/poppins": "^5.3.1",
     "@fontsource/unbounded": "^5.3.1",
     "@supabase/supabase-js": "^2.121.0",
     "react": "^19.3.1",

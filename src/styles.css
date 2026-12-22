@@ -46,7 +46,7 @@ main { flex: 1; }
 
 /* Floating menu */
 .site { position: sticky; top: 14px; z-index: 20; width: min(1120px, 100% - 2 * clamp(12px, 3vw, 40px)); margin: 14px auto -80px; min-height: 66px; padding: 9px 10px 9px 28px; display: flex; align-items: center; justify-content: space-between; gap: 16px; background: var(--paper); border-radius: 99px; box-shadow: 0 10px 30px -10px #0a181e80; }
-.brand { font-family: var(--display); font-size: 1.5rem; text-decoration: none; white-space: nowrap; }
+.brand { font: 600 1.4375rem/1.2 Poppins, system-ui, sans-serif; letter-spacing: -0.03em; text-decoration: none; white-space: nowrap; }
 .site nav { display: flex; align-items: center; gap: clamp(16px, 2.6vw, 36px); }
 .site nav a:not(.btn) { text-decoration: none; padding: 8px 0; white-space: nowrap; font-weight: 500; }
 .site nav a:not(.btn):hover, .site nav a:not(.btn)[aria-current] { text-decoration: underline; text-decoration-color: var(--brick); text-decoration-thickness: 2px; text-underline-offset: 0.45em; }
@@ -410,7 +410,7 @@ blockquote b { display: block; }
   .site { padding: 8px 8px 8px 18px; min-height: 60px; margin-bottom: -74px; gap: 10px; }
   .site nav { gap: clamp(10px, 4vw, 16px); }
   .site nav a { font-size: min(1.0625rem, 4.6vw); }
-  .brand { font-size: min(1.5rem, 6.2vw); }
+  .brand { font-size: min(1.375rem, 5.8vw); }
   .nav-home, .site .btn span { display: none; }
   .site .btn { min-height: 44px; padding: 8px clamp(14px, 5vw, 20px); }
   .two { grid-template-columns: minmax(0, 1fr); }
