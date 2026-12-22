@@ -8,6 +8,15 @@ import plaza from '../assets/plaza.jpg'
 
 const PHOTOS = { Auditorium: auditorium, Plaza: plaza }
 
+// Hangs on the stage while a place has nothing booked.
+const BlankPoster = () => (
+  <span className="poster blank"><svg viewBox="0 0 300 400">
+    <rect x="16" y="16" width="268" height="368" rx="10" fill="none" stroke="currentColor" strokeWidth="3" strokeDasharray="11 9" />
+    <circle cx="66" cy="72" r="24" fill="currentColor" /><path d="M66 60v24M54 72h24" stroke="#fffdf9" strokeWidth="4" strokeLinecap="round" />
+    <text x="42" y="222">Your</text><text x="42" y="282">poster</text><text x="42" y="342">goes here</text>
+  </svg></span>
+)
+
 // One place: its photo, the poster of what is on there, and when.
 function Scene({ venue, rows, now, loading }) {
   const { main, live, rest, nextDay, hadEvents } = venueToday(rows, venue, now)
@@ -25,6 +34,7 @@ function Scene({ venue, rows, now, loading }) {
         {!e && !loading && <Link className="btn lamp" to="/submit">Submit an event</Link>}
         {rest.length > 0 && <p className="scene-then">Then: {rest[0].title}, {formatTime(rest[0].start)}</p>}
       </div>
+      {!e && !loading && <Link className="scene-poster" to="/submit" tabIndex={-1} aria-hidden="true"><span className="sheet"><BlankPoster /></span></Link>}
       {e && <Link className="scene-poster" to={`/event/${e.id}`} tabIndex={-1} aria-hidden="true"><span className="sheet"><Poster event={e} alt="" /></span></Link>}
     </article>
   )
@@ -78,7 +88,7 @@ export default function Stage({ rows, now, loading }) {
         <div className="pelmet-side">
           <p className="pelmet-date">{formatDate(now.date)}{live > 0 && <b className="onnow">{live} on now</b>}</p>
           {event && <StageClock event={event} starts={starts} />}
-          {!event && !loading && <p>The stage is free. <Link to="/submit">Submit an event</Link></p>}
+          {!event && !loading && <p className="pelmet-quiet">No events are booked right now. New ones show up here first.</p>}
         </div>
       </div>
       <div className="scenes" onPointerMove={moveTorch}>

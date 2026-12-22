@@ -35,7 +35,7 @@ function Pinned({ rows, now }) {
 // Dates down the side, a ticket for each event along the line, and the poster of whichever one
 // you point at in a lit case, like the ones outside a theatre.
 const FIRST = 6
-function Timeline({ events: every, now }) {
+function Timeline({ events: every, now, example }) {
   const [picked, setPicked] = useState(null)
   const [open, setOpen] = useState(false)
   const list = useRef(null)
@@ -71,8 +71,10 @@ function Timeline({ events: every, now }) {
         {days.map((date) => (
           <li className="day" key={date}>
             <h3>
-              <strong>{formatDate(date, { day: 'numeric' })}</strong>
-              <span>{formatDate(date, { month: 'long' })}<br />{relativeDay(date, now.date) === 'Tomorrow' ? 'Tomorrow' : formatDate(date, { weekday: 'long' })}</span>
+              {example ? <><strong className="any">Any</strong><span>day you<br />choose</span></> : <>
+                <strong>{formatDate(date, { day: 'numeric' })}</strong>
+                <span>{formatDate(date, { month: 'long' })}<br />{relativeDay(date, now.date) === 'Tomorrow' ? 'Tomorrow' : formatDate(date, { weekday: 'long' })}</span>
+              </>}
             </h3>
             <ul>
               {events.filter(([e]) => e.date === date).map((rows) => {
@@ -81,12 +83,13 @@ function Timeline({ events: every, now }) {
                 const [clock, half] = formatTime(e.start).split('\u00a0')
                 return (
                   <li key={e.id} data-id={e.id} className={`stop ${e.venue.toLowerCase()}${e.id === shown.id ? ' picked' : ''}${off ? ' off' : ''}`} onMouseEnter={() => setPicked(e.id)} onFocus={() => setPicked(e.id)}>
-                    <Link to={`/event/${e.id}`}>
+                    <Link to={example ? '/submit' : `/event/${e.id}`}>
                       <span className="stop-ticket">
                         <span className="stop-stub"><span className="stop-time"><strong>{clock}</strong> {half}</span> <span>{e.venue}</span></span>
                         <span className="stop-body">
                           <Poster event={e} alt="" />
                           <span className="stop-text">
+                            {example && <b className="example-tag">Example</b>}
                             <span className="stop-title">{e.title}</span>
                             {off && <b className="off-note">Cancelled</b>}
                             {rows.length === 1
@@ -108,15 +111,22 @@ function Timeline({ events: every, now }) {
         </li>
       </ol>
       <div className={`case ${shown.venue.toLowerCase()}`} aria-hidden="true">
-        <Link key={shown.id} to={`/event/${shown.id}`} tabIndex={-1}>
-          <span className="sheet"><Poster event={shown} alt="" /></span>
+        <Link key={shown.id} to={example ? '/submit' : `/event/${shown.id}`} tabIndex={-1}>
+          <span className="sheet"><Poster event={shown} alt="" />{example && <span className="strip">Example</span>}</span>
           <span className="case-about">{shown.about}</span>
-          <span className="case-more">See the event</span>
+          <span className="case-more">{example ? 'Submit yours' : 'See the event'}</span>
         </Link>
       </div>
     </div>
   )
 }
+
+// Shown, clearly marked, while nothing at all is booked, such as in a semester break.
+const EXAMPLES = [
+  { id: 'sample-1', title: 'AI in Healthcare', dept: 'cse', organiser: 'Programming club', venue: 'Auditorium', start: '10:00', end: '12:30', about: 'A talk, a contest or a prize giving. Its poster and a few lines about it go here.' },
+  { id: 'sample-3', title: 'Winter Book Fair', dept: 'central', organiser: 'Literary club', venue: 'Plaza', start: '11:00', end: '17:00', about: 'A fair or an exhibition in the plaza, with its opening hours on the ticket.' },
+  { id: 'sample-8', title: 'Solar for Dhaka Rooftops', dept: 'eee', organiser: 'Robotics and energy club', venue: 'Auditorium', start: '15:00', end: '17:00', about: 'A seminar or a workshop. Students can save the time to their calendar.' },
+].map((e) => [{ ...e, date: '', status: 'approved' }])
 
 const PLACES = [
   { venue: 'Auditorium', photo: auditorium, line: 'Rows of blue seats and one stage.', text: 'The room for talks, finals and ceremonies: anything that deserves everyone’s full attention.' },
@@ -173,6 +183,7 @@ export default function Home() {
 
   const rows = perSession(events ?? [])
   const open = rows.filter((e) => !isOver(e, now)).sort(byTime)
+  const quiet = !!events && !open.length
   const board = byEvent(open.filter((e) => e.date === now.date && matches(e))).sort(([a], [b]) => (a.status === 'cancelled') - (b.status === 'cancelled') || isLive(b, now) - isLive(a, now) || byTime(a, b))
   // The stage already shows one event per place, so the board only appears when there is more to see,
   // or when someone asks for one department or place.
@@ -184,6 +195,8 @@ export default function Home() {
   return (
     <>
       <Stage rows={rows} now={now} loading={!events} />
+
+      {quiet && <FilmStrip />}
 
       {/* Links to a department land here: on today's events if it has any, otherwise on Coming up. */}
       <div id="events" />
@@ -198,7 +211,7 @@ export default function Home() {
       <section className="coming" id="coming" ref={comingRef} aria-labelledby="coming-title">
         <div className="coming-head">
           <h2 id="coming-title">Coming up</h2>
-          <div className="filters">
+          {!quiet && <div className="filters">
             <label>From
               <select value={by} onChange={(e) => set('dept', e.target.value)}>
                 <option value="">All</option>
@@ -211,10 +224,12 @@ export default function Home() {
                 {VENUES.map((v) => <option key={v}>{v}</option>)}
               </select>
             </label>
-          </div>
+          </div>}
+          {quiet && <p className="quiet-lead">Nothing is booked yet. These are examples of how events will look here.</p>}
         </div>
         {coming.length > 0 && <Timeline events={coming} now={now} />}
-        {events && !coming.length && (
+        {quiet && <Timeline events={EXAMPLES} now={now} example />}
+        {events && !quiet && !coming.length && (
           <div className="empty">
             <p className="empty-title">{!filtered ? 'The next date is still open.' : showBoard ? 'Nothing after today yet.' : 'Nothing here matches yet.'}</p>
             {filtered && showBoard && <p><Link to={{ search: params.toString(), hash: '#events' }}>See what’s on today</Link></p>}
@@ -224,7 +239,7 @@ export default function Home() {
       </section>
 
       <Places rows={rows} now={now} />
-      <FilmStrip />
+      {!quiet && <FilmStrip />}
 
       {finished.length > 0 && (
         <section className="finished" aria-labelledby="finished">
