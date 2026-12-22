@@ -1,0 +1,185 @@
+import { useState } from 'react'
+import { Link, useSearchParams } from 'react-router'
+import { ACROSS, DEPARTMENTS, VENUES, allOver, byTime, dept, formatDate, formatTime, isFrom, isLive, isOver, perSession, relativeDay, sessionsOf, venueToday } from '../lib/events'
+import { isDemo, listPublic } from '../lib/store'
+import { useClock, useStore, useTitle } from '../lib/hooks'
+import FilmStrip from '../components/FilmStrip'
+import Poster from '../components/Poster'
+import Stage from '../components/Stage'
+import auditorium from '../assets/place-auditorium.jpg'
+import plaza from '../assets/place-plaza.jpg'
+
+const SHORT = { weekday: 'short', day: 'numeric', month: 'short' }
+const eventLink = (e) => <Link to={`/event/${e.id}`}>{e.title}</Link>
+// Sessions of the same event share one poster.
+const byEvent = (rows) => [...new Set(rows.map((r) => r.id))].map((id) => rows.filter((r) => r.id === id))
+
+function Pinned({ rows, now }) {
+  const [e] = rows
+  const off = e.status === 'cancelled'
+  return (
+    <li className={off ? 'pinned off' : 'pinned'}>
+      <Link to={`/event/${e.id}`}>
+        <span className="sheet"><Poster event={e} alt="" />{off && <span className="strip">Cancelled</span>}</span>
+        <span className="caption">
+          <span className="caption-title">{e.title}</span>
+          <span className="quiet-text">{e.organiser}, {dept(e.dept).name}</span>
+          {rows.map((r) => <span key={r.date + r.start + r.venue}><b>{off ? `Was ${formatTime(r.start)}` : isLive(r, now) ? `On now, until ${formatTime(r.end)}` : `${formatTime(r.start)} to ${formatTime(r.end)}`}</b><br />{r.venue}</span>)}
+        </span>
+      </Link>
+    </li>
+  )
+}
+
+// Dates down the side, events along the line, and the poster of whichever one you point at.
+function Timeline({ events, now }) {
+  const [picked, setPicked] = useState(null)
+  const shown = (events.find(([e]) => e.id === picked) ?? events[0])[0]
+  const days = [...new Set(events.map(([e]) => e.date))]
+  return (
+    <div className="timeline">
+      <ol className="days">
+        {days.map((date) => (
+          <li className="day" key={date}>
+            <h3>
+              <strong>{formatDate(date, { day: 'numeric' })}</strong>
+              <span>{formatDate(date, { month: 'long' })}<br />{relativeDay(date, now.date) === 'Tomorrow' ? 'Tomorrow' : formatDate(date, { weekday: 'long' })}</span>
+            </h3>
+            <ul>
+              {events.filter(([e]) => e.date === date).map((rows) => {
+                const [e] = rows
+                return (
+                  <li key={e.id} className={`stop${e.id === shown.id ? ' picked' : ''}${e.status === 'cancelled' ? ' off' : ''}`} onMouseEnter={() => setPicked(e.id)} onFocus={() => setPicked(e.id)}>
+                    <Link to={`/event/${e.id}`}>
+                      <Poster event={e} alt="" />
+                      <span>
+                        <span className="stop-title">{e.title}</span>
+                        {e.status === 'cancelled' && <b className="off-note">Cancelled</b>}
+                        {rows.map((r) => <span key={r.date + r.start + r.venue}>{r.date !== date && `${formatDate(r.date, SHORT)}, `}{formatTime(r.start)}, {r.venue}</span>)}
+                        <span className="quiet-text">{dept(e.dept).name}</span>
+                      </span>
+                    </Link>
+                  </li>
+                )
+              })}
+            </ul>
+          </li>
+        ))}
+      </ol>
+      <div className="preview" aria-hidden="true"><div key={shown.id} className="sheet"><Poster event={shown} alt="" /></div></div>
+    </div>
+  )
+}
+
+const PLACES = [
+  { venue: 'Auditorium', photo: auditorium, line: 'Rows of blue seats and one stage.', text: 'The room for talks, finals and ceremonies: anything that deserves everyone’s full attention.' },
+  { venue: 'Plaza', photo: plaza, line: 'The open heart of the building.', text: 'Stalls and exhibitions fill the floor, and the balconies above become the best seats.' },
+]
+function Places({ rows, now }) {
+  return (
+    <section className="places" aria-labelledby="places">
+      <h2 id="places">Two places where it all happens</h2>
+      {PLACES.map(({ venue, photo, line, text }) => {
+        const next = rows.filter((r) => r.venue === venue && r.status === 'approved' && !isOver(r, now)).sort(byTime).slice(0, 3)
+        return (
+          <article className={`place ${venue.toLowerCase()}`} key={venue}>
+            <div className="place-text">
+              <h3>{venue}</h3>
+              <p className="place-line">{line}</p>
+              <p>{text}</p>
+              <h4>Next in here</h4>
+              {next.length
+                ? <ul>{next.map((r) => <li key={r.id + r.date + r.start}>{eventLink(r)}<span>{r.date === now.date ? 'Today' : formatDate(r.date, SHORT)}, {formatTime(r.start)}</span></li>)}</ul>
+                : <p>Nothing booked yet. <Link to="/submit">Submit an event</Link></p>}
+            </div>
+            <img src={photo} alt={venue === 'Auditorium' ? 'A prize giving on the UAP auditorium stage, seen from the blue seats' : 'The UAP plaza from a balcony, with students around a giant line track'} loading="lazy" />
+          </article>
+        )
+      })}
+    </section>
+  )
+}
+
+export default function Home() {
+  useTitle('')
+  const { now } = useClock()
+  const { data: events, error } = useStore(listPublic)
+  const [params, setParams] = useSearchParams()
+  const by = params.get('dept') ?? ''
+  const at = params.get('place') ?? ''
+  const set = (key, value) => setParams((p) => { value ? p.set(key, value) : p.delete(key); return p }, { replace: true, preventScrollReset: true })
+
+  if (error && !events) return <div className="page"><h1>Events could not load</h1><p>{isDemo ? 'This browser blocked storage for the demo. Turn off private browsing, then reload the page.' : error.message}</p></div>
+
+  const rows = perSession(events ?? [])
+  const open = rows.filter((e) => !isOver(e, now)).sort(byTime)
+  const board = byEvent(open.filter((e) => e.date === now.date)).sort(([a], [b]) => (a.status === 'cancelled') - (b.status === 'cancelled') || isLive(b, now) - isLive(a, now) || byTime(a, b))
+  // The stage already shows one event per place, so the board only appears when there is more to see.
+  const onStage = VENUES.map((v) => venueToday(rows, v, now).main?.id)
+  const more = board.some(([e]) => !onStage.includes(e.id))
+  const coming = byEvent(open.filter((e) => e.date > now.date && isFrom(e, by) && (!at || e.venue === at)))
+  const finished = (events ?? []).filter((e) => e.status === 'approved' && allOver(e, now)).sort((a, b) => byTime(sessionsOf(b).at(-1), sessionsOf(a).at(-1))).slice(0, 6)
+
+  return (
+    <>
+      <Stage rows={rows} now={now} loading={!events} />
+
+      {more && (
+        <section className="today" aria-labelledby="today">
+          <h2 id="today">On the board today</h2>
+          <ul className="wall">{board.map((r) => <Pinned key={r[0].id} rows={r} now={now} />)}</ul>
+        </section>
+      )}
+
+      <section className="coming" id="coming" aria-labelledby="coming-title">
+        <div className="coming-head">
+          <h2 id="coming-title">Coming up</h2>
+          <div className="filters">
+            <label>From
+              <select value={by} onChange={(e) => set('dept', e.target.value)}>
+                <option value="">All</option>
+                {[...ACROSS, ...DEPARTMENTS].map((d) => <option key={d.id} value={d.id}>{d.name}</option>)}
+              </select>
+            </label>
+            <label>Place
+              <select value={at} onChange={(e) => set('place', e.target.value)}>
+                <option value="">All</option>
+                {VENUES.map((v) => <option key={v}>{v}</option>)}
+              </select>
+            </label>
+          </div>
+        </div>
+        {coming.length > 0 && <Timeline events={coming} now={now} />}
+        {events && !coming.length && (
+          <div className="empty">
+            <p className="empty-title">{by || at ? 'Nothing here matches yet.' : 'The next date is still open.'}</p>
+            {by || at ? <button className="btn" onClick={() => setParams({}, { replace: true, preventScrollReset: true })}>Show all events</button> : <><p>Planning something? Yours could be the first event on this page.</p><Link className="btn" to="/submit">Submit an event</Link></>}
+          </div>
+        )}
+      </section>
+
+      <Places rows={rows} now={now} />
+      <FilmStrip />
+
+      {finished.length > 0 && (
+        <section className="finished" aria-labelledby="finished">
+          <h2 id="finished">Just finished</h2>
+          <ul>{finished.map((e) => <li key={e.id}><Link to={`/event/${e.id}`}><Poster event={e} alt="" /><span className="caption-title">{e.title}</span><span>{formatDate(sessionsOf(e).at(-1).date, SHORT)}, {dept(e.dept).name}</span></Link></li>)}</ul>
+        </section>
+      )}
+
+      <section className="invite" aria-labelledby="invite">
+        <div className="invite-lead">
+          <h2 id="invite">Your event could be up there</h2>
+          <p>Any UAP club, department or office can ask for a place on the board. You don’t need an account.</p>
+          <Link className="btn lamp" to="/submit">Submit an event</Link>
+        </div>
+        <ol>
+          <li><h3>Send one form</h3><p>Add your poster, your proof of approval, and every place and time your event uses.</p></li>
+          <li><h3>An admin checks it</h3><p>They look at your proof and check that nobody else has the place. Follow the decision on your private link.</p></li>
+          <li><h3>Students see it here</h3><p>Your poster goes on the board, with a page you can share and a calendar button.</p></li>
+        </ol>
+      </section>
+    </>
+  )
+}
