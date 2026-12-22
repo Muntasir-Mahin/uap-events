@@ -1,4 +1,5 @@
-import { useLayoutEffect, useRef, useState } from 'react'
+import { useEffect, useLayoutEffect, useRef, useState } from 'react'
+import { flushSync } from 'react-dom'
 import { Link, useSearchParams } from 'react-router'
 import { ACROSS, DEPARTMENTS, VENUES, allOver, byTime, dept, formatDate, formatTime, isFrom, isLive, isOver, perSession, relativeDay, sessionsOf, venueToday } from '../lib/events'
 import { isDemo, listPublic } from '../lib/store'
@@ -33,13 +34,40 @@ function Pinned({ rows, now }) {
 
 // Dates down the side, a ticket for each event along the line, and the poster of whichever one
 // you point at in a lit case, like the ones outside a theatre.
-function Timeline({ events, now }) {
+const FIRST = 6
+function Timeline({ events: every, now }) {
   const [picked, setPicked] = useState(null)
+  const [open, setOpen] = useState(false)
+  const list = useRef(null)
+  // A long list starts short. One extra event is not worth a button.
+  const events = open || every.length <= FIRST + 1 ? every : every.slice(0, FIRST)
+  const hidden = every.length - events.length
+
+  // The poster also follows the scroll: first ticket at the top of the list, last one at the bottom.
+  useEffect(() => {
+    const follow = () => {
+      const stops = [...list.current.querySelectorAll('.stop[data-id]')]
+      const { top, height } = list.current.getBoundingClientRect()
+      const edge = 180, room = innerHeight - 2 * edge
+      if (top > innerHeight || top + height < 0) return
+      const line = edge + room * Math.min(1, Math.max(0, (edge - top) / Math.max(1, height - room)))
+      const far = (el) => { const r = el.getBoundingClientRect(); return Math.abs(r.top + r.height / 2 - line) }
+      const at = stops.find((el) => el.matches(':hover')) ?? stops.reduce((a, b) => (far(b) < far(a) ? b : a))
+      setPicked(at.dataset.id)
+    }
+    addEventListener('scroll', follow, { passive: true })
+    return () => removeEventListener('scroll', follow)
+  }, [])
+
+  const showMore = () => {
+    flushSync(() => setOpen(true))
+    list.current.querySelectorAll('.stop[data-id] a')[FIRST]?.focus({ preventScroll: true }) // the button is gone, so move on to the first new ticket
+  }
   const shown = (events.find(([e]) => e.id === picked) ?? events[0])[0]
   const days = [...new Set(events.map(([e]) => e.date))]
   return (
     <div className="timeline">
-      <ol className="days">
+      <ol className="days" ref={list}>
         {days.map((date) => (
           <li className="day" key={date}>
             <h3>
@@ -52,7 +80,7 @@ function Timeline({ events, now }) {
                 const off = e.status === 'cancelled'
                 const [clock, half] = formatTime(e.start).split('\u00a0')
                 return (
-                  <li key={e.id} className={`stop ${e.venue.toLowerCase()}${e.id === shown.id ? ' picked' : ''}${off ? ' off' : ''}`} onMouseEnter={() => setPicked(e.id)} onFocus={() => setPicked(e.id)}>
+                  <li key={e.id} data-id={e.id} className={`stop ${e.venue.toLowerCase()}${e.id === shown.id ? ' picked' : ''}${off ? ' off' : ''}`} onMouseEnter={() => setPicked(e.id)} onFocus={() => setPicked(e.id)}>
                     <Link to={`/event/${e.id}`}>
                       <span className="stop-ticket">
                         <span className="stop-stub"><span className="stop-time"><strong>{clock}</strong> {half}</span> <span>{e.venue}</span></span>
@@ -63,8 +91,8 @@ function Timeline({ events, now }) {
                             {off && <b className="off-note">Cancelled</b>}
                             {rows.length === 1
                               ? <span>Until {formatTime(e.end)}</span>
-                              : rows.slice(1).map((r) => <span key={r.date + r.start + r.venue}>Then {r.date !== date && `${formatDate(r.date, SHORT)}, `}{formatTime(r.start)}, {r.venue}</span>)}
-                            <span className="quiet-text">{e.organiser}, {dept(e.dept).name}</span>
+                              : rows.slice(1, 2).map((r) => <span key={r.date + r.start + r.venue}>Then {r.date !== date && `${formatDate(r.date, SHORT)}, `}{formatTime(r.start)}, {r.venue}{rows.length > 2 && `, and ${rows.length - 2} more`}</span>)}
+                            <span className="quiet-text stop-by">{e.organiser}, {dept(e.dept).name}</span>
                           </span>
                         </span>
                       </span>
@@ -76,7 +104,7 @@ function Timeline({ events, now }) {
           </li>
         ))}
         <li className="day open-day">
-          <ul><li className="stop"><Link to="/submit"><span className="stop-title">Your event could be next</span><span className="open-link">Submit an event</span></Link></li></ul>
+          <ul><li className="stop">{hidden > 0 ? <button className="btn quiet" onClick={showMore}>Show {hidden} more events</button> : <Link to="/submit"><span className="stop-title">Your event could be next</span><span className="open-link">Submit an event</span></Link>}</li></ul>
         </li>
       </ol>
       <div className={`case ${shown.venue.toLowerCase()}`} aria-hidden="true">

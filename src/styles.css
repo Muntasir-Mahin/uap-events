@@ -199,6 +199,9 @@ main { flex: 1; }
 .stop-body { align-self: center; padding: 18px 24px; }
 .stop-body .poster { display: none; }
 .stop-text > * { display: block; }
+.stop-text > .stop-title, .stop-text > .stop-by { display: -webkit-box; -webkit-box-orient: vertical; -webkit-line-clamp: 3; overflow: hidden; }
+.stop-text > .stop-by { -webkit-line-clamp: 2; }
+.stop-text > .stop-title { padding-bottom: 0.12em; margin-bottom: 3px; }
 .stop-title { display: block; font-family: var(--display); font-size: clamp(1.5rem, 2.2vw, 1.9375rem); line-height: 1.1; margin-bottom: 6px; overflow-wrap: break-word; }
 .stop a:hover .stop-title { text-decoration: underline; text-decoration-color: var(--place); text-decoration-thickness: 2px; text-underline-offset: 0.14em; }
 .quiet-text { color: var(--muted); }
@@ -441,6 +444,7 @@ blockquote b { display: block; }
     mask: radial-gradient(circle var(--cut) at 0 var(--stub), #0000 97%, #000) left / 51% 100% no-repeat, radial-gradient(circle var(--cut) at 100% var(--stub), #0000 97%, #000) right / 51% 100% no-repeat; }
   .stop-stub { display: flex; align-items: center; justify-content: space-between; padding: 0 18px; }
   .stop-time strong { font-size: 1.625rem; }
+  .stop-text > .stop-title { -webkit-line-clamp: 4; }
   .stop-body { grid-template-columns: 40% minmax(0, 1fr); gap: 16px; padding: 18px 16px 18px 18px; }
 }
 @media (max-width: 560px) {
