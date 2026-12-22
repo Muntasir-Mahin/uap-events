@@ -29,10 +29,11 @@ function DemoBar() {
 }
 
 export default function App() {
-  const { pathname, hash, key } = useLocation()
+  const { pathname, hash, key, state } = useLocation()
   // Only hides the links. The database itself refuses anyone who is not an admin.
   const isAdmin = useStore(adminAccess).data === 'in'
   useEffect(() => {
+    if (state?.stay) return // a filter changed, so keep the reader where they are
     if (hash) document.getElementById(hash.slice(1))?.scrollIntoView()
     else window.scrollTo(0, 0)
   }, [pathname, hash, hash && key]) // eslint-disable-line react-hooks/exhaustive-deps

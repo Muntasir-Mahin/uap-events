@@ -162,6 +162,7 @@ main { flex: 1; }
 /* Today's posters */
 .today { padding: var(--gap) var(--side) 0; max-width: calc(1240px + 2 * var(--side)); margin: 0 auto; }
 .today h2 { margin-bottom: clamp(32px, 4.5vw, 60px); }
+.today .only { margin: calc(-1 * clamp(18px, 3vw, 40px)) 0 clamp(28px, 3.4vw, 44px); font-size: 1.125rem; }
 .wall { display: grid; grid-template-columns: repeat(auto-fill, minmax(min(100%, 230px), 1fr)); gap: 40px clamp(20px, 3vw, 44px); }
 .pinned a { display: block; text-decoration: none; }
 .pinned .sheet { box-shadow: 0 18px 28px -16px #0a181e99; transition: transform 0.3s; transform: rotate(0.9deg); }

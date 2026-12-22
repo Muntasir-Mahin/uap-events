@@ -1,4 +1,4 @@
-import { useState } from 'react'
+import { useLayoutEffect, useRef, useState } from 'react'
 import { Link, useSearchParams } from 'react-router'
 import { ACROSS, DEPARTMENTS, VENUES, allOver, byTime, dept, formatDate, formatTime, isFrom, isLive, isOver, perSession, relativeDay, sessionsOf, venueToday } from '../lib/events'
 import { isDemo, listPublic } from '../lib/store'
@@ -126,31 +126,48 @@ export default function Home() {
   const [params, setParams] = useSearchParams()
   const by = params.get('dept') ?? ''
   const at = params.get('place') ?? ''
-  const set = (key, value) => setParams((p) => { value ? p.set(key, value) : p.delete(key); return p }, { replace: true, preventScrollReset: true })
+  const filtered = !!(by || at)
+  const matches = (e) => isFrom(e, by) && (!at || e.venue === at)
+  // The board above can grow or shrink with the filters, so hold Coming up still on the screen.
+  const comingRef = useRef(null)
+  const heldAt = useRef(null)
+  const hold = () => { heldAt.current = comingRef.current.getBoundingClientRect().top }
+  useLayoutEffect(() => {
+    if (heldAt.current === null) return
+    window.scrollBy({ top: comingRef.current.getBoundingClientRect().top - heldAt.current, behavior: 'instant' })
+    heldAt.current = null
+  }, [by, at])
+  const STAY = { replace: true, preventScrollReset: true, state: { stay: true } }
+  const showAll = () => setParams({}, STAY)
+  const set = (key, value) => { hold(); setParams((p) => { value ? p.set(key, value) : p.delete(key); return p }, STAY) }
 
   if (error && !events) return <div className="page"><h1>Events could not load</h1><p>{isDemo ? 'This browser blocked storage for the demo. Turn off private browsing, then reload the page.' : error.message}</p></div>
 
   const rows = perSession(events ?? [])
   const open = rows.filter((e) => !isOver(e, now)).sort(byTime)
-  const board = byEvent(open.filter((e) => e.date === now.date)).sort(([a], [b]) => (a.status === 'cancelled') - (b.status === 'cancelled') || isLive(b, now) - isLive(a, now) || byTime(a, b))
-  // The stage already shows one event per place, so the board only appears when there is more to see.
+  const board = byEvent(open.filter((e) => e.date === now.date && matches(e))).sort(([a], [b]) => (a.status === 'cancelled') - (b.status === 'cancelled') || isLive(b, now) - isLive(a, now) || byTime(a, b))
+  // The stage already shows one event per place, so the board only appears when there is more to see,
+  // or when someone asks for one department or place.
   const onStage = VENUES.map((v) => venueToday(rows, v, now).main?.id)
-  const more = board.some(([e]) => !onStage.includes(e.id))
-  const coming = byEvent(open.filter((e) => e.date > now.date && isFrom(e, by) && (!at || e.venue === at)))
+  const showBoard = filtered ? board.length > 0 : board.some(([e]) => !onStage.includes(e.id))
+  const coming = byEvent(open.filter((e) => e.date > now.date && matches(e)))
   const finished = (events ?? []).filter((e) => e.status === 'approved' && allOver(e, now)).sort((a, b) => byTime(sessionsOf(b).at(-1), sessionsOf(a).at(-1))).slice(0, 6)
 
   return (
     <>
       <Stage rows={rows} now={now} loading={!events} />
 
-      {more && (
+      {/* Links to a department land here: on today's events if it has any, otherwise on Coming up. */}
+      <div id="events" />
+      {showBoard && (
         <section className="today" aria-labelledby="today">
           <h2 id="today">On the board today</h2>
+          {filtered && <p className="only">Showing {by && `${dept(by).name} `}events{at && ` in the ${at.toLowerCase()}`} only. <button className="link" onClick={showAll}>Show all events</button></p>}
           <ul className="wall">{board.map((r) => <Pinned key={r[0].id} rows={r} now={now} />)}</ul>
         </section>
       )}
 
-      <section className="coming" id="coming" aria-labelledby="coming-title">
+      <section className="coming" id="coming" ref={comingRef} aria-labelledby="coming-title">
         <div className="coming-head">
           <h2 id="coming-title">Coming up</h2>
           <div className="filters">
@@ -171,8 +188,9 @@ export default function Home() {
         {coming.length > 0 && <Timeline events={coming} now={now} />}
         {events && !coming.length && (
           <div className="empty">
-            <p className="empty-title">{by || at ? 'Nothing here matches yet.' : 'The next date is still open.'}</p>
-            {by || at ? <button className="btn" onClick={() => setParams({}, { replace: true, preventScrollReset: true })}>Show all events</button> : <><p>Planning something? Yours could be the first event on this page.</p><Link className="btn" to="/submit">Submit an event</Link></>}
+            <p className="empty-title">{!filtered ? 'The next date is still open.' : showBoard ? 'Nothing after today yet.' : 'Nothing here matches yet.'}</p>
+            {filtered && showBoard && <p><Link to={{ search: params.toString(), hash: '#events' }}>See what’s on today</Link></p>}
+            {filtered ? <button className="btn" onClick={() => { hold(); showAll() }}>Show all events</button> : <><p>Planning something? Yours could be the first event on this page.</p><Link className="btn" to="/submit">Submit an event</Link></>}
           </div>
         )}
       </section>

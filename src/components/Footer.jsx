@@ -30,7 +30,7 @@ export default function Footer({ isAdmin }) {
         </div>
         <nav aria-label="Events by organiser">
           <h2>Events from</h2>
-          <ul className="foot-depts">{[...ACROSS, ...DEPARTMENTS].map((d) => <li key={d.id}><Link to={`/?dept=${d.id}#coming`}>{d.name}</Link></li>)}</ul>
+          <ul className="foot-depts">{[...ACROSS, ...DEPARTMENTS].map((d) => <li key={d.id}><Link to={`/?dept=${d.id}#events`}>{d.name}</Link></li>)}</ul>
         </nav>
         <nav aria-label="Site">
           <h2>This site</h2>
