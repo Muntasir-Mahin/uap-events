@@ -1,8 +1,8 @@
 import { useEffect } from 'react'
 import { Link, NavLink, Route, Routes, useLocation } from 'react-router'
-import { ClockProvider, useClock } from './lib/hooks'
+import { ClockProvider, useClock, useStore } from './lib/hooks'
 import { formatTime } from './lib/events'
-import { isDemo, resetDemo } from './lib/store'
+import { adminAccess, isDemo, resetDemo } from './lib/store'
 import Footer from './components/Footer'
 import Home from './pages/Home'
 import EventPage from './pages/EventPage'
@@ -22,6 +22,7 @@ function DemoBar() {
           {['08:30', '11:00', '13:00', '15:00', '18:00', '20:00'].map((t) => <option key={t} value={t}>{formatTime(t)}</option>)}
         </select>
       </label>
+      <Link to="/admin">Admin panel</Link>
       <button className="link" onClick={() => confirm('Reset the demo? This removes every event you added in this browser.') && resetDemo()}>Reset demo</button>
     </aside>
   )
@@ -29,6 +30,8 @@ function DemoBar() {
 
 export default function App() {
   const { pathname, hash, key } = useLocation()
+  // Only hides the links. The database itself refuses anyone who is not an admin.
+  const isAdmin = useStore(adminAccess).data === 'in'
   useEffect(() => {
     if (hash) document.getElementById(hash.slice(1))?.scrollIntoView()
     else window.scrollTo(0, 0)
@@ -40,7 +43,7 @@ export default function App() {
         <Link to="/" className="brand">UAP Events</Link>
         <nav aria-label="Main">
           <NavLink className="nav-home" to="/" end>What’s on</NavLink>
-          <NavLink to="/admin">Admin</NavLink>
+          {isAdmin && <NavLink to="/admin">Admin</NavLink>}
           <NavLink className="btn" to="/submit">Submit<span> an event</span></NavLink>
         </nav>
       </header>
@@ -55,7 +58,7 @@ export default function App() {
           <Route path="*" element={<div className="page"><h1>Page not found</h1><p><Link to="/">See what’s on today</Link></p></div>} />
         </Routes>
       </main>
-      <Footer />
+      <Footer isAdmin={isAdmin} />
       {isDemo && <DemoBar />}
     </ClockProvider>
   )

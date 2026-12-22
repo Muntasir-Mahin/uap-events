@@ -29,7 +29,7 @@ The site is a theatre: curtains, tickets, a timeline and rows of seats. Colours 
 
 1. Supabase > SQL Editor: paste all of `supabase/setup.sql` and press Run, once. Then do the same with `supabase/update-1.sql` (several sessions per event, and event photos), and then `supabase/update-2.sql` (hide or delete finished events) and `supabase/update-4.sql` (central clubs and whole-university events).
 2. Supabase > Authentication: turn off new user sign-ups, then add a user for each admin.
-3. Put each admin's email in `supabase/add-admin.sql` and run it in the SQL Editor.
+3. Put each admin's email in `supabase/add-admin.sql` and run it in the SQL Editor. Admins sign in at `/admin`; the Admin link only shows once they are signed in.
 4. Put the publishable key in `.env`. The demo switches to the real site. Never use the secret key here.
 5. Test the full journey, then put the site online.
 6. Telegram messages for new requests (optional): see below.

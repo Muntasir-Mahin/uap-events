@@ -19,7 +19,7 @@ function Seats() {
   )
 }
 
-export default function Footer() {
+export default function Footer({ isAdmin }) {
   return (
     <footer className="foot">
       <Seats />
@@ -34,7 +34,7 @@ export default function Footer() {
         </nav>
         <nav aria-label="Site">
           <h2>This site</h2>
-          <ul><li><Link to="/">What’s on</Link></li><li><Link to="/submit">Submit an event</Link></li><li><Link to="/admin">Admin</Link></li></ul>
+          <ul><li><Link to="/">What’s on</Link></li><li><Link to="/submit">Submit an event</Link></li>{isAdmin && <li><Link to="/admin">Admin</Link></li>}</ul>
         </nav>
         <div>
           <h2>Find us</h2>
