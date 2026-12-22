@@ -31,7 +31,8 @@ function Pinned({ rows, now }) {
   )
 }
 
-// Dates down the side, events along the line, and the poster of whichever one you point at.
+// Dates down the side, a ticket for each event along the line, and the poster of whichever one
+// you point at in a lit case, like the ones outside a theatre.
 function Timeline({ events, now }) {
   const [picked, setPicked] = useState(null)
   const shown = (events.find(([e]) => e.id === picked) ?? events[0])[0]
@@ -48,15 +49,24 @@ function Timeline({ events, now }) {
             <ul>
               {events.filter(([e]) => e.date === date).map((rows) => {
                 const [e] = rows
+                const off = e.status === 'cancelled'
+                const [clock, half] = formatTime(e.start).split('\u00a0')
                 return (
-                  <li key={e.id} className={`stop${e.id === shown.id ? ' picked' : ''}${e.status === 'cancelled' ? ' off' : ''}`} onMouseEnter={() => setPicked(e.id)} onFocus={() => setPicked(e.id)}>
+                  <li key={e.id} className={`stop ${e.venue.toLowerCase()}${e.id === shown.id ? ' picked' : ''}${off ? ' off' : ''}`} onMouseEnter={() => setPicked(e.id)} onFocus={() => setPicked(e.id)}>
                     <Link to={`/event/${e.id}`}>
-                      <Poster event={e} alt="" />
-                      <span>
-                        <span className="stop-title">{e.title}</span>
-                        {e.status === 'cancelled' && <b className="off-note">Cancelled</b>}
-                        {rows.map((r) => <span key={r.date + r.start + r.venue}>{r.date !== date && `${formatDate(r.date, SHORT)}, `}{formatTime(r.start)}, {r.venue}</span>)}
-                        <span className="quiet-text">{dept(e.dept).name}</span>
+                      <span className="stop-ticket">
+                        <span className="stop-stub"><span className="stop-time"><strong>{clock}</strong> {half}</span> <span>{e.venue}</span></span>
+                        <span className="stop-body">
+                          <Poster event={e} alt="" />
+                          <span className="stop-text">
+                            <span className="stop-title">{e.title}</span>
+                            {off && <b className="off-note">Cancelled</b>}
+                            {rows.length === 1
+                              ? <span>Until {formatTime(e.end)}</span>
+                              : rows.slice(1).map((r) => <span key={r.date + r.start + r.venue}>Then {r.date !== date && `${formatDate(r.date, SHORT)}, `}{formatTime(r.start)}, {r.venue}</span>)}
+                            <span className="quiet-text">{e.organiser}, {dept(e.dept).name}</span>
+                          </span>
+                        </span>
                       </span>
                     </Link>
                   </li>
@@ -65,8 +75,17 @@ function Timeline({ events, now }) {
             </ul>
           </li>
         ))}
+        <li className="day open-day">
+          <ul><li className="stop"><Link to="/submit"><span className="stop-title">Your event could be next</span><span className="open-link">Submit an event</span></Link></li></ul>
+        </li>
       </ol>
-      <div className="preview" aria-hidden="true"><div key={shown.id} className="sheet"><Poster event={shown} alt="" /></div></div>
+      <div className={`case ${shown.venue.toLowerCase()}`} aria-hidden="true">
+        <Link key={shown.id} to={`/event/${shown.id}`} tabIndex={-1}>
+          <span className="sheet"><Poster event={shown} alt="" /></span>
+          <span className="case-about">{shown.about}</span>
+          <span className="case-more">See the event</span>
+        </Link>
+      </div>
     </div>
   )
 }
