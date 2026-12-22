@@ -281,6 +281,10 @@ main { flex: 1; }
 .foot a { display: inline-block; padding: 5px 0; text-decoration: none; }
 .foot address + a, .foot a:hover { text-decoration: underline; }
 .foot-depts { columns: 2; }
+.made { grid-column: 1 / -1; display: flex; flex-wrap: wrap; align-items: center; gap: 0 8px; padding-top: 22px; border-top: 1px solid #ffffff2e; }
+.foot .made a { display: inline-flex; align-items: center; gap: 8px; min-height: 44px; font-weight: 600; text-decoration: underline; text-decoration-color: var(--lamp); text-decoration-thickness: 2px; text-underline-offset: 0.25em; }
+.made svg { color: var(--lamp); }
+.foot .made a:hover { color: var(--lamp); }
 
 select, input:not([type='file']), textarea { min-height: 48px; padding: 9px 12px; border: 1.5px solid #75858a; border-radius: 10px; background: var(--paper); color: var(--ink); }
 
