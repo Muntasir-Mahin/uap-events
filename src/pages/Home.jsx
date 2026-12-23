@@ -5,6 +5,7 @@ import { ACROSS, DEPARTMENTS, VENUES, allOver, byTime, dept, formatDate, formatT
 import { isDemo, listPublic } from '../lib/store'
 import { useClock, useStore, useTitle } from '../lib/hooks'
 import FilmStrip from '../components/FilmStrip'
+import Loading from '../components/Loading'
 import Poster from '../components/Poster'
 import Stage from '../components/Stage'
 import auditorium from '../assets/place-auditorium.jpg'
@@ -132,7 +133,7 @@ const PLACES = [
   { venue: 'Auditorium', photo: auditorium, line: 'Rows of blue seats and one stage.', text: 'The room for talks, finals and ceremonies: anything that deserves everyone’s full attention.' },
   { venue: 'Plaza', photo: plaza, line: 'The open heart of the building.', text: 'Stalls and exhibitions fill the floor, and the balconies above become the best seats.' },
 ]
-function Places({ rows, now }) {
+function Places({ rows, now, loading }) {
   return (
     <section className="places" aria-labelledby="places">
       <h2 id="places">Two places where it all happens</h2>
@@ -147,7 +148,7 @@ function Places({ rows, now }) {
               <h4>Next in here</h4>
               {next.length
                 ? <ul>{next.map((r) => <li key={r.id + r.date + r.start}>{eventLink(r)}<span>{r.date === now.date ? 'Today' : formatDate(r.date, SHORT)}, {formatTime(r.start)}</span></li>)}</ul>
-                : <p>Nothing booked yet. <Link to="/submit">Submit an event</Link></p>}
+                : loading ? <p>Loading…</p> : <p>Nothing booked yet. <Link to="/submit">Submit an event</Link></p>}
             </div>
             <img src={photo} alt={venue === 'Auditorium' ? 'A prize giving on the UAP auditorium stage, seen from the blue seats' : 'The UAP plaza from a balcony, with students around a giant line track'} loading="lazy" />
           </article>
@@ -227,6 +228,7 @@ export default function Home() {
           </div>}
           {quiet && <p className="quiet-lead">Nothing is booked yet. These are examples of how events will look here.</p>}
         </div>
+        {!events && <Loading>Loading the coming events</Loading>}
         {coming.length > 0 && <Timeline events={coming} now={now} />}
         {quiet && <Timeline events={EXAMPLES} now={now} example />}
         {events && !quiet && !coming.length && (
@@ -238,7 +240,7 @@ export default function Home() {
         )}
       </section>
 
-      <Places rows={rows} now={now} />
+      <Places rows={rows} now={now} loading={!events} />
       {!quiet && <FilmStrip />}
 
       {finished.length > 0 && (

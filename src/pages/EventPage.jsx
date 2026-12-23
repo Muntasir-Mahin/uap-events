@@ -1,18 +1,20 @@
 import { useState } from 'react'
 import { Link, useParams } from 'react-router'
 import { allOver, dept, formatDate, formatTime, isLive, isOver, sessionsOf, toCalendar } from '../lib/events'
-import { getPublic } from '../lib/store'
-import { useClock, useStore, useTitle } from '../lib/hooks'
+import { getPublic, listPublic } from '../lib/store'
+import { recall, useClock, useStore, useTitle } from '../lib/hooks'
+import { PageLoading } from '../components/Loading'
 import Poster from '../components/Poster'
 import Ticket, { StubTime } from '../components/Ticket'
 
 export default function EventPage() {
   const { id } = useParams()
-  const { data: e, error, loading } = useStore(() => getPublic(id), id)
+  // Someone who comes from the home page already has this event, so it opens without a wait.
+  const { data: e, error, loading } = useStore(() => getPublic(id), id, () => recall(listPublic)?.find((x) => x.id === id))
   const { now } = useClock()
   const [shared, setShared] = useState('')
   useTitle(e?.title)
-  if (loading) return null
+  if (loading) return <PageLoading>Loading the event</PageLoading>
   if (error && !e) return <div className="page"><h1>This event could not load</h1><p>{error.message}</p></div>
   if (!e) return <div className="page"><h1>Event not found</h1><p>It may have been removed, or it is still being checked. <Link to="/">See what’s on</Link></p></div>
   const d = dept(e.dept)

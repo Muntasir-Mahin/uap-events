@@ -2,25 +2,31 @@ import { createContext, useContext, useEffect, useState } from 'react'
 import { onChange } from './changes'
 import { campusNow } from './events'
 
+// The last answer to each list, so a page someone comes back to shows at once while it loads again.
+const kept = new Map()
+export const recall = (load) => kept.get(load)
+
 // Load from the store and reload whenever anything changes, including in another tab.
-export function useStore(load, key = '') {
-  const [state, setState] = useState({ loading: true })
+// `known` gives what we already have, if anything, to show during the first load.
+export function useStore(load, key = '', known = () => recall(load)) {
+  const start = () => { const data = known(); return data === undefined ? { loading: true } : { data, key } }
+  const [state, setState] = useState(start)
   useEffect(() => {
     let live = true
     const run = () => load().then(
-      (data) => live && setState({ data, key }),
+      (data) => { if (!key) kept.set(load, data); if (live) setState({ data, key }) },
       (error) => live && setState((s) => ({ data: s.key === key ? s.data : undefined, error, key })),
     )
     run()
     const stop = onChange(run)
     return () => { live = false; stop() }
   }, [key]) // eslint-disable-line react-hooks/exhaustive-deps
-  return state.key === key ? state : { loading: true }
+  return state.key === key ? state : start()
 }
 
 // The address of a picked file, or of one that is already online.
 export function useObjectUrl(blob) {
-  const [url, setUrl] = useState(null)
+  const [url, setUrl] = useState(blob instanceof Blob ? null : blob?.url ?? null)
   useEffect(() => {
     if (!(blob instanceof Blob)) { setUrl(blob?.url ?? null); return }
     const u = URL.createObjectURL(blob)

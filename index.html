@@ -15,9 +15,37 @@
     <meta name="theme-color" content="#10242c" />
     <link rel="icon" href="/icon.svg" type="image/svg+xml" />
     <title>UAP Events</title>
+    <!-- The loading sign: a row of seats lighting up in turn. It lives here so that it can show before
+         the rest of the site has arrived. src/components/Loading.jsx uses the same styles later on. -->
+    <style>
+      body { margin: 0; background: #edebe5; }
+      .loading { display: flex; flex-direction: column; align-items: center; gap: 16px; text-align: center; font-weight: 600; animation: loading-in 0.25s 0.25s backwards; }
+      .loading span { display: flex; justify-content: center; gap: 7px; width: 163px; max-width: 100%; padding: 6px 0 8px; }
+      .loading i { flex: 0 1 27px; height: 23px; border-radius: 7px; background: var(--seat, #1b5f69); animation: seat 1.5s infinite; }
+      .loading i:nth-child(1) { rotate: -9deg; translate: 0 6px; }
+      .loading i:nth-child(2) { rotate: -4deg; translate: 0 2px; animation-delay: 0.15s; }
+      .loading i:nth-child(3) { animation-delay: 0.3s; }
+      .loading i:nth-child(4) { rotate: 4deg; translate: 0 2px; animation-delay: 0.45s; }
+      .loading i:nth-child(5) { rotate: 9deg; translate: 0 6px; animation-delay: 0.6s; }
+      .loading p { margin: 0; }
+      .loading .late { max-width: 34ch; font-weight: 400; visibility: hidden; animation: late 0s 10s forwards; }
+      .boot { min-height: 100vh; justify-content: center; color: #14232a; font-family: system-ui, sans-serif; font-size: 1.0625rem; }
+      @keyframes loading-in { from { opacity: 0; } }
+      @keyframes late { to { visibility: visible; } }
+      @keyframes seat { 0%, 55%, 100% { background: var(--seat, #1b5f69); transform: none; } 22% { background: #f4c15d; transform: translateY(-5px); } }
+      @media (prefers-reduced-motion: reduce) { .loading, .loading i { animation: none; } }
+    </style>
   </head>
   <body>
-    <div id="root"></div>
+    <div id="root">
+      <div class="loading boot" role="status">
+        <span aria-hidden="true"><i></i><i></i><i></i><i></i><i></i></span>
+        <p>Loading UAP Events</p>
+        <!-- Safari keeps a page blank while scripts load if it holds only a few words. An empty drawing is enough to make it paint. -->
+        <svg width="163" height="44" aria-hidden="true" style="position: absolute"></svg>
+        <p class="late">Still loading. Check your connection, then reload the page.</p>
+      </div>
+    </div>
     <script type="module" src="/src/main.jsx"></script>
   </body>
 </html>

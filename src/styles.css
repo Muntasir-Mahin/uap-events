@@ -52,13 +52,17 @@ main { flex: 1; }
 .site .btn { white-space: pre; }
 .hero, .event { margin-top: -6px; }
 
-.btn { display: inline-flex; align-items: center; justify-content: center; min-height: 48px; padding: 10px 24px; border: 2px solid var(--brick); border-radius: 99px; background: var(--brick); color: #fff; font-weight: 600; text-decoration: none; cursor: pointer; transition: background 0.2s, color 0.2s; }
+.btn { display: inline-flex; align-items: center; justify-content: center; min-height: 48px; padding: 10px 24px; border: 2px solid var(--brick); border-radius: 99px; background: var(--brick); color: #fff; font-weight: 600; text-decoration: none; cursor: pointer; transition: background 0.2s, color 0.2s, transform 0.1s; }
+.btn:active:not(:disabled) { transform: scale(0.96); }
 .btn:hover { background: var(--brick-deep); border-color: var(--brick-deep); }
 .btn.quiet { background: transparent; border-color: var(--ink); color: var(--ink); }
 .btn.quiet:hover { background: var(--ink); color: #fff; }
 .btn.lamp { background: var(--lamp); border-color: var(--lamp); color: var(--ink); }
 .btn.lamp:hover { background: #fff; border-color: #fff; }
 .btn:disabled { opacity: 0.5; cursor: default; }
+.btn[aria-busy='true'] { opacity: 1; cursor: progress; }
+.btn[aria-busy='true']::before { content: ''; flex: none; width: 1.1em; height: 1.1em; margin-right: 10px; border: 2.5px solid; border-right-color: #0000; border-radius: 50%; animation: turn 0.8s linear infinite; }
+@keyframes turn { to { transform: rotate(1turn); } }
 .link { border: 0; background: none; padding: 6px 0; text-decoration: underline; text-underline-offset: 0.18em; cursor: pointer; }
 
 .demo { display: flex; flex-wrap: wrap; align-items: center; gap: 8px 28px; padding: 14px var(--side); background: var(--lamp); font-size: 0.9375rem; }
@@ -307,6 +311,7 @@ select, input:not([type='file']), textarea { min-height: 48px; padding: 9px 12px
 .event-poster { background: linear-gradient(to bottom, #2a060399, #0000 30%), repeating-linear-gradient(90deg, #5a130b 0, #8f2517 2.6%, #b03726 4.4%, #8f2517 6.4%, #5a130b 8.6%, #4a0d07 10%); padding: 130px clamp(28px, 4vw, 70px) 60px; }
 .event-poster .sheet { position: sticky; top: 120px; width: min(100%, 460px); margin: 0 auto; transform: rotate(-1.5deg); box-shadow: 0 30px 50px -16px #000b; }
 .poster.upload { aspect-ratio: auto; }
+.poster.upload:has(.waiting) { aspect-ratio: 3 / 4; }
 .row .poster.upload, .pinned .poster.upload, .stop .poster.upload, .finished .poster.upload { aspect-ratio: 3 / 4; }
 .event-text { padding: 136px var(--side) 80px clamp(28px, 5vw, 80px); }
 .event-text h1 { font-size: clamp(2.75rem, 6vw, 5.75rem); line-height: 0.98; overflow-wrap: break-word; }
@@ -342,6 +347,10 @@ dl { display: grid; grid-template-columns: repeat(auto-fit, minmax(210px, 1fr));
 .session-head h3 { font-size: 1.1875rem; }
 .page { max-width: 900px; padding: 136px var(--side) 96px; margin: 0 auto; }
 .page > h1 { font-size: clamp(2.25rem, 5vw, 4rem); overflow-wrap: break-word; }
+/* Loading. The sign itself is styled in index.html. */
+.page.wait { min-height: 100dvh; display: grid; place-content: center; }
+.scene .loading { --seat: #ffffff4d; align-items: start; }
+.coming .loading { padding: 40px 0 90px; }
 .lead { margin: 14px 0 28px; font-size: 1.1875rem; max-width: 60ch; }
 .page.submit { max-width: calc(1240px + 2 * var(--side)); padding-top: 104px; }
 .submit > h1 { font-size: clamp(2rem, 4vw, 3.25rem); }
@@ -447,6 +456,10 @@ blockquote b { display: block; }
 .evidence .poster, .proof img { width: 100%; aspect-ratio: 3 / 4; object-fit: contain; background: var(--ground); }
 .proof figcaption { margin-top: 8px; overflow-wrap: anywhere; }
 .decide .actions { margin-top: 12px; }
+
+/* A picture that has not arrived yet. The words it would show are for screen readers only. */
+img.waiting { color: #0000; background: linear-gradient(100deg, #dcd8cd 35%, #f3f0e8 50%, #dcd8cd 65%) 100% 0 / 300% 100%; animation: sweep 1.4s linear infinite; }
+@keyframes sweep { to { background-position-x: 0; } }
 
 @media (max-width: 1120px) {
   .day { grid-template-columns: 132px minmax(0, 1fr); }

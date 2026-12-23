@@ -3,6 +3,7 @@ import { Link, useNavigate, useParams, useSearchParams } from 'react-router'
 import { allOver, byTime, canMove, dept, findClashes, formatDate, formatTime, needsReason, sessionsOf } from '../lib/events'
 import { adminAccess, decide, edit, hide, isDemo, listAll, proofUrl, remove, signIn, signOut } from '../lib/store'
 import { useClock, useStore, useTitle } from '../lib/hooks'
+import Loading, { PageLoading, Photo } from '../components/Loading'
 import Poster from '../components/Poster'
 import Sessions from '../components/Sessions'
 import PhotoDesk from '../components/PhotoDesk'
@@ -24,10 +25,11 @@ function Proof({ file }) {
   }, [id]) // eslint-disable-line react-hooks/exhaustive-deps
   if (failed) return <p>The proof could not load. Reload the page to try again.</p>
   if (!file) return <p>No proof was added.</p>
+  if (!url) return <Loading>Loading the proof</Loading>
   return (
     <figure className="proof">
-      {file.type.startsWith('image/') && url && <img src={url} alt="Proof sent by the organiser" />}
-      <figcaption><a href={url ?? undefined} target="_blank" rel="noreferrer">Open {file.name ?? 'proof'}</a></figcaption>
+      {file.type.startsWith('image/') && <Photo key={url} src={url} alt="Proof sent by the organiser" />}
+      <figcaption><a href={url} target="_blank" rel="noreferrer">Open {file.name ?? 'proof'}</a></figcaption>
     </figure>
   )
 }
@@ -37,34 +39,32 @@ function Review({ event: e, all, onDone }) {
   const [reason, setReason] = useState('')
   const [error, setError] = useState('')
   const [editing, setEditing] = useState(false)
-  const [busy, setBusy] = useState(false)
+  const [busy, setBusy] = useState('') // which button is working
   const clashes = findClashes(e, all)
   const d = dept(e.dept)
   const { now } = useClock()
   const over = allOver(e, now)
   const isPublic = ['approved', 'cancelled'].includes(e.status)
 
-  async function run(job, message) {
-    setBusy(true); setError('')
-    try { await job(); onDone(message) } catch (err) { setError(err.message); setBusy(false) }
+  async function run(name, job, message) {
+    setBusy(name); setError('')
+    try { await job(); onDone(message) } catch (err) { setError(err.message); setBusy('') }
   }
 
   async function move(to) {
     if (needsReason(to) && asking !== to) { setAsking(to); setError(''); return }
-    setBusy(true)
-    try { await decide(e.id, to, reason); onDone(`${e.title}: ${DONE[to]}`) } catch (err) { setError(err.message) }
-    setBusy(false)
+    await run(to, () => decide(e.id, to, reason), `${e.title}: ${DONE[to]}`)
   }
 
   if (editing) return (
     <div className="review">
       <button className="link" onClick={() => setEditing(false)}>Stop editing</button>
       <h2>Edit {e.title}</h2>
-      <EventForm initial={e} action="Save changes" onSave={async (f) => { await edit(e.id, f); setEditing(false); onDone(`${f.title}: changes saved.`) }} />
+      <EventForm initial={e} action="Save changes" doing="Saving" onSave={async (f) => { await edit(e.id, f); setEditing(false); onDone(`${f.title}: changes saved.`) }} />
     </div>
   )
 
-  const button = (to, label, quiet) => canMove(e.status, to) && <button className={quiet ? 'btn quiet' : 'btn'} disabled={busy} onClick={() => move(to)}>{label}</button>
+  const button = (to, label, quiet) => canMove(e.status, to) && <button className={quiet ? 'btn quiet' : 'btn'} disabled={!!busy} aria-busy={busy === to} onClick={() => move(to)}>{label}</button>
   return (
     <div className="review">
       <Link className="back" to={{ pathname: '/admin', search: location.search }}>All requests</Link>
@@ -83,7 +83,7 @@ function Review({ event: e, all, onDone }) {
           <>
             <p><b>Delete {e.title} forever?</b> This removes the event, its poster, its proof and the organiser’s details. It cannot be undone.</p>
             <div className="actions">
-              <button className="btn" disabled={busy} onClick={() => run(() => remove(e.id), `${e.title}: deleted.`)}>Delete forever</button>
+              <button className="btn" disabled={!!busy} aria-busy={!!busy} onClick={() => run('delete', () => remove(e.id), `${e.title}: deleted.`)}>Delete forever</button>
               <button className="btn quiet" autoFocus onClick={() => { setAsking(null); setError('') }}>Keep event</button>
             </div>
           </>
@@ -92,7 +92,7 @@ function Review({ event: e, all, onDone }) {
             <label htmlFor="reason">{asking === 'changes' ? 'What should the organiser change?' : asking === 'rejected' ? 'Why is this rejected?' : 'Why is this cancelled? Students will see this.'}</label>
             <textarea id="reason" rows="3" maxLength={300} autoFocus value={reason} onChange={(ev) => setReason(ev.target.value)} />
             <div className="actions">
-              <button className="btn" disabled={busy || !reason.trim()} onClick={() => move(asking)}>{asking === 'changes' ? 'Send back' : asking === 'rejected' ? 'Reject event' : 'Cancel event'}</button>
+              <button className="btn" disabled={!!busy || !reason.trim()} aria-busy={!!busy} onClick={() => move(asking)}>{asking === 'changes' ? 'Send back' : asking === 'rejected' ? 'Reject event' : 'Cancel event'}</button>
               <button className="btn quiet" onClick={() => { setAsking(null); setReason('') }}>Go back</button>
             </div>
           </>
@@ -104,8 +104,8 @@ function Review({ event: e, all, onDone }) {
             {button('rejected', 'Reject', true)}
             {!over && button('cancelled', 'Cancel event', true)}
             {button('pending', 'Review again', true)}
-            {['pending', 'approved'].includes(e.status) && <button className="btn quiet" onClick={() => setEditing(true)}>Edit details</button>}
-            {over && isPublic && <button className="btn" disabled={busy} onClick={() => run(() => hide(e.id, !e.hidden), `${e.title}: ${e.hidden ? 'students can see it again.' : 'hidden from students.'}`)}>{e.hidden ? 'Show to students' : 'Hide from students'}</button>}
+            {['pending', 'approved'].includes(e.status) && <button className="btn quiet" disabled={!!busy} onClick={() => setEditing(true)}>Edit details</button>}
+            {over && isPublic && <button className="btn" disabled={!!busy} aria-busy={busy === 'hide'} onClick={() => run('hide', () => hide(e.id, !e.hidden), `${e.title}: ${e.hidden ? 'students can see it again.' : 'hidden from students.'}`)}>{e.hidden ? 'Show to students' : 'Hide from students'}</button>}
             {over && <button className="btn quiet" onClick={() => { setAsking('delete'); setError('') }}>Delete event</button>}
           </div>
         )}
@@ -145,7 +145,8 @@ function SignIn({ denied }) {
     <div className="page">
       <h1>Not an admin account</h1>
       <p className="lead">You are signed in, but this account cannot manage events. Ask an admin to add you.</p>
-      <button className="btn" onClick={signOut}>Sign out</button>
+      <button className="btn" disabled={busy} aria-busy={busy} onClick={() => { setBusy(true); setError(''); signOut().catch((err) => { setBusy(false); setError(err.message) }) }}>Sign out</button>
+      {error && <p className="error" role="alert">{error}</p>}
     </div>
   )
   return (
@@ -156,7 +157,7 @@ function SignIn({ denied }) {
         <div className="box">
           <div className="field"><label htmlFor="email">Email</label><input id="email" name="email" type="email" autoComplete="username" required /></div>
           <div className="field"><label htmlFor="password">Password</label><input id="password" name="password" type="password" autoComplete="current-password" required /></div>
-          <div><button className="btn" disabled={busy}>{busy ? 'Signing in' : 'Sign in'}</button>{error && <p className="error" role="alert">{error}</p>}</div>
+          <div><button className="btn" disabled={busy} aria-busy={busy}>{busy ? 'Signing in' : 'Sign in'}</button>{error && <p className="error" role="alert">{error}</p>}</div>
         </div>
       </form>
     </div>
@@ -168,7 +169,7 @@ export default function Admin() {
   const { data: access, error } = useStore(adminAccess)
   if (access === 'in') return <Desk />
   if (error) return <div className="page"><h1>Admin could not load</h1><p>{error.message}</p></div>
-  return access ? <SignIn key={access} denied={access === 'denied'} /> : null
+  return access ? <SignIn key={access} denied={access === 'denied'} /> : <PageLoading>Opening the admin panel</PageLoading>
 }
 
 function Desk() {
@@ -179,10 +180,12 @@ function Desk() {
   const photos = params.get('tab') === 'photos'
   const tab = TABS[params.get('tab')] ? params.get('tab') : 'waiting'
   const [message, setMessage] = useState('')
+  const [leaving, setLeaving] = useState(false)
   const { data: all, error } = useStore(listAll)
+  const leave = () => { setLeaving(true); setMessage(''); signOut().catch((err) => { setLeaving(false); setMessage(err.message) }) }
 
   if (error && !all) return <div className="page"><h1>Requests could not load</h1><p>{error.message}</p></div>
-  if (!all) return null
+  if (!all) return <PageLoading>Loading the requests</PageLoading>
 
   const inTab = (key) => all.filter((e) => TABS[key][1].includes(e.status) && (key === 'waiting' || allOver(e, now) === (key === 'finished'))).sort(key === 'finished' ? (a, b) => byTime(b, a) : byTime)
   const list = inTab(tab)
@@ -206,7 +209,7 @@ function Desk() {
             </li>
           ))}
         </ul>
-        {!isDemo && <button className="link" onClick={signOut}>Sign out</button>}
+        {!isDemo && <button className="link" disabled={leaving} onClick={leave}>{leaving ? 'Signing out' : 'Sign out'}</button>}
       </div>
       <div className="panel">
         <p className="toast" role="status">{message}</p>

@@ -46,7 +46,7 @@ function FileField({ label, hint, error, file, accept, onFile }) {
   )
 }
 
-export default function EventForm({ initial, action, onSave }) {
+export default function EventForm({ initial, action, doing = 'Sending', onSave }) {
   const [form, setForm] = useState(() => ({ ...EMPTY, ...initial, sessions: (initial ? sessionsOf(initial) : [SLOT]).map((s) => ({ ...s, key: crypto.randomUUID() })) }))
   const [errors, setErrors] = useState({})
   const [state, setState] = useState({})
@@ -155,7 +155,8 @@ export default function EventForm({ initial, action, onSave }) {
           </Box>
 
           <div className="actions">
-            <button className="btn" disabled={state.busy}>{state.busy ? 'Sending' : action}</button>
+            <button className="btn" disabled={state.busy} aria-busy={state.busy}>{state.busy ? doing : action}</button>
+            {state.busy && <p className="hint" role="status">Files can take a moment. Keep this page open.</p>}
             {state.error && <p className="error" role="alert">{state.error}</p>}
           </div>
         </div>

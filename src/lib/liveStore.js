@@ -92,7 +92,11 @@ export async function signIn(email, password) {
   if (error) throw new Error(error.code === 'invalid_credentials' ? 'The email or password is wrong.' : 'You could not be signed in. Wait a minute and try again.')
   changed()
 }
-export async function signOut() { await db.auth.signOut(); changed() }
+export async function signOut() {
+  const { error } = await db.auth.signOut()
+  if (error) throw new Error('You are still signed in. Check your connection and try again.')
+  changed()
+}
 export const listAll = async () => result(await db.from('events').select('*, event_requests(*)').order('date', { ascending: false }).limit(500)).map(toEvent)
 export async function decide(event, decision, reason = '') { result(await db.rpc('decide_event', { event, decision, reason })); changed() }
 export async function edit(event, form) {

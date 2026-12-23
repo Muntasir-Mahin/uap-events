@@ -2,6 +2,7 @@ import { useEffect, useState } from 'react'
 import { Link } from 'react-router'
 import { VENUES, campusMs, countdown, formatDate, formatTime, headline, relativeDay, venueToday } from '../lib/events'
 import { useClock } from '../lib/hooks'
+import { Seats } from './Loading'
 import Poster from './Poster'
 import auditorium from '../assets/auditorium.jpg'
 import plaza from '../assets/plaza.jpg'
@@ -29,6 +30,7 @@ function Scene({ venue, rows, now, loading }) {
       <div className="scene-text">
         <h2>{venue}</h2>
         {e ? <p className="scene-title"><Link to={`/event/${e.id}`}>{e.title}</Link></p> : <p className="scene-title">{loading ? 'Loading…' : hadEvents ? 'Finished for today' : 'Nothing booked yet'}</p>}
+        {loading && <div className="loading"><Seats /></div>}
         {main && <p className="scene-when">{live ? <><b>On now</b> until {formatTime(main.end)}</> : <>Today, {formatTime(main.start)} to {formatTime(main.end)}</>}</p>}
         {!main && nextDay && <p className="scene-when">{day}, {formatTime(nextDay.start)}</p>}
         {!e && !loading && <Link className="btn lamp" to="/submit">Submit an event</Link>}

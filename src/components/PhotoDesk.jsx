@@ -1,10 +1,11 @@
 import { useState } from 'react'
 import { addPhoto, listPhotos, removePhoto } from '../lib/store'
 import { useStore } from '../lib/hooks'
+import Loading, { Photo } from './Loading'
 
 // Admins choose the photos in the film strip on the home page.
 export default function PhotoDesk() {
-  const { data: photos = [], error } = useStore(listPhotos)
+  const { data: photos = [], error, loading } = useStore(listPhotos)
   const [state, setState] = useState({})
 
   async function add(e) {
@@ -25,6 +26,7 @@ export default function PhotoDesk() {
   }
   async function remove(p) {
     if (!confirm('Remove this photo from the site? This cannot be undone.')) return
+    setState({ removing: p.id })
     try { await removePhoto(p); setState({ message: 'Photo removed.' }) } catch (err) { setState({ error: err.message }) }
   }
 
@@ -39,13 +41,14 @@ export default function PhotoDesk() {
           <div className="file"><input id="files" name="files" type="file" accept="image/jpeg,image/png,image/webp" multiple required aria-describedby="files-h" /></div>
         </div>
         <div className="field"><label htmlFor="caption">Caption (optional)</label><input id="caption" name="caption" maxLength={80} /></div>
-        <div className="actions"><button className="btn" disabled={!!state.busy}>{state.busy || 'Add photos'}</button></div>
+        <div className="actions"><button className="btn" disabled={!!state.busy} aria-busy={!!state.busy}>{state.busy || 'Add photos'}</button></div>
         <p role="status">{state.message}</p>
         {(state.error || error) && <p className="error" role="alert">{state.error || error.message}</p>}
       </form>
+      {loading && <Loading>Loading the photos</Loading>}
       <ul className="photo-list">
         {photos.map((p) => (
-          <li key={p.id}><img src={p.url} alt={p.caption || 'Event photo'} loading="lazy" /><span>{p.caption}</span><button className="link" onClick={() => remove(p)} aria-label={`Remove ${p.caption || 'photo'}`}>Remove</button></li>
+          <li key={p.id}><Photo src={p.url} alt={p.caption || 'Event photo'} loading="lazy" /><span>{p.caption}</span><button className="link" disabled={!!state.removing} onClick={() => remove(p)} aria-label={`Remove ${p.caption || 'photo'}`}>{state.removing === p.id ? 'Removing' : 'Remove'}</button></li>
         ))}
       </ul>
     </div>

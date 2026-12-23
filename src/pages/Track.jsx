@@ -2,6 +2,7 @@ import { useState } from 'react'
 import { Link, useParams } from 'react-router'
 import { getByToken, isDemo, resubmit } from '../lib/store'
 import { useStore, useTitle } from '../lib/hooks'
+import { PageLoading } from '../components/Loading'
 import Sessions from '../components/Sessions'
 import EventForm from '../components/EventForm'
 
@@ -18,7 +19,7 @@ export default function Track() {
   const { data: e, error, loading } = useStore(() => getByToken(token), token)
   const [copied, setCopied] = useState('')
   useTitle('Your request')
-  if (loading) return null
+  if (loading) return <PageLoading>Loading your request</PageLoading>
   if (error && !e) return <div className="page"><h1>Your request could not load</h1><p>{error.message}</p></div>
   if (!e) return <div className="page"><h1>Request not found</h1><p>Check that you copied the whole link.{isDemo && ' In this demo, it only works in the browser you used to submit.'}</p></div>
   const [status, help] = TEXT[e.status]
