@@ -26,10 +26,9 @@
 }
 *, ::before, ::after { box-sizing: border-box; }
 body { margin: 0; }
-h1, h2, h3, h4, p, ul, ol, dl, dd, figure, blockquote, fieldset { margin: 0; padding: 0; }
+h1, h2, h3, h4, p, ul, ol, dl, dd, figure, blockquote { margin: 0; padding: 0; }
 ul, ol { list-style: none; }
-fieldset { border: 0; min-width: 0; }
-h1, h2, h3, legend { font-family: var(--display); font-weight: 400; line-height: 1.04; text-wrap: balance; }
+h1, h2, h3 { font-family: var(--display); font-weight: 400; line-height: 1.04; text-wrap: balance; }
 b, strong { font-weight: 650; }
 a { color: inherit; text-underline-offset: 0.18em; }
 img, svg { display: block; max-width: 100%; }
@@ -350,8 +349,9 @@ dl { display: grid; grid-template-columns: repeat(auto-fit, minmax(210px, 1fr));
 /* The form looks at its own width, because it also opens inside the admin page */
 .form { container-type: inline-size; }
 .form-cols, .form-side { display: grid; gap: 12px; align-content: start; }
-.form fieldset { background: var(--paper); border-radius: 14px; padding: 18px; display: flex; flex-direction: column; gap: 14px; }
-.form legend { padding: 0; float: left; width: 100%; font-size: 1.625rem; }
+.form .box { background: var(--paper); border-radius: 14px; padding: 18px; display: flex; flex-direction: column; gap: 14px; }
+.form .box > h2 { font-size: 1.625rem; }
+.form ::placeholder { color: var(--muted); opacity: 1; }
 .form :is(input, select, textarea) { padding-inline: 10px; font-size: 1rem; }
 .form input:is([type='date'], [type='time']) { padding-inline: 8px; }
 .form input::-webkit-calendar-picker-indicator { margin-inline-start: 2px; }
@@ -364,7 +364,7 @@ dl { display: grid; grid-template-columns: repeat(auto-fit, minmax(210px, 1fr));
 .more .link { min-height: 44px; font-weight: 600; }
 .form [role='status']:empty { margin-top: -14px; }
 @container (max-width: 480px) {
-  .form fieldset { padding: 16px; }
+  .form .box { padding: 16px; }
   .session.many { padding: 12px; }
   .form .field > label { font-size: 1rem; }
   .form .beside { grid-template-columns: minmax(0, 11fr) minmax(0, 10fr); }
@@ -375,7 +375,7 @@ dl { display: grid; grid-template-columns: repeat(auto-fit, minmax(210px, 1fr));
 }
 @container (min-width: 640px) {
   .form-cols { grid-template-columns: repeat(2, minmax(0, 1fr)); }
-  .form fieldset { padding: 20px 22px 22px; }
+  .form .box { padding: 20px 22px 22px; }
   /* The description and the poster box fill the height the other column leaves, up to a sensible size */
   .field:has(textarea) { flex: 1; max-height: 300px; display: flex; flex-direction: column; }
   .field textarea { flex: 1; }
@@ -385,8 +385,8 @@ dl { display: grid; grid-template-columns: repeat(auto-fit, minmax(210px, 1fr));
 @container (min-width: 1060px) {
   .form-cols { grid-template-columns: repeat(3, minmax(0, 1fr)); grid-template-rows: auto 1fr; }
   .form-side { display: contents; }
-  .form-event, .form-side > fieldset:first-child { grid-row: span 2; }
-  .form-side > fieldset:first-child { align-self: start; }
+  .form-event, .form-side > .box:first-child { grid-row: span 2; }
+  .form-side > .box:first-child { align-self: start; }
   .form .actions { grid-column: 3; align-self: start; margin-top: 0; }
 }
 .two { display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 14px 12px; align-items: start; }
@@ -394,7 +394,7 @@ dl { display: grid; grid-template-columns: repeat(auto-fit, minmax(210px, 1fr));
 .field input:not([type='file']), .field select, .field textarea, .decide textarea { width: 100%; min-width: 0; }
 .field textarea { display: block; min-height: 94px; max-height: 320px; field-sizing: content; }
 /* iPhones give date and time boxes a width of their own, which would push them out of a narrow column */
-.field input:is([type='date'], [type='time']) { -webkit-appearance: none; appearance: none; }
+.field input:is([type='date'], [type='time']) { -webkit-appearance: none; appearance: none; height: 48px; }
 .field input::-webkit-date-and-time-value { text-align: left; }
 .hint { color: var(--muted); font-size: 0.9875rem; margin-bottom: 6px; }
 .error { color: var(--red); font-weight: 600; margin-top: 5px; }
@@ -439,7 +439,7 @@ blockquote b { display: block; }
 .toast:not(:empty) { border-radius: 8px; background: var(--night); color: #fff; padding: 14px 18px; margin-bottom: 14px; }
 .review { border-radius: 14px; background: var(--paper); padding: clamp(18px, 3vw, 40px); }
 .review h2 { font-size: clamp(2rem, 4vw, 3rem); overflow-wrap: anywhere; }
-.review .form fieldset { padding-inline: 0; }
+.review .form .box { padding-inline: 0; }
 .review .warn, .note { margin-bottom: 14px; }
 .back { display: none; margin-bottom: 14px; }
 .evidence { display: grid; grid-template-columns: 1fr 1fr; gap: 24px; margin: 8px 0 24px; }

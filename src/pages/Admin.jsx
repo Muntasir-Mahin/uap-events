@@ -153,11 +153,11 @@ function SignIn({ denied }) {
       <h1>Admin sign in</h1>
       <p className="lead">For people who check events. Organisers do not need an account.</p>
       <form className="form" onSubmit={enter}>
-        <fieldset>
+        <div className="box">
           <div className="field"><label htmlFor="email">Email</label><input id="email" name="email" type="email" autoComplete="username" required /></div>
           <div className="field"><label htmlFor="password">Password</label><input id="password" name="password" type="password" autoComplete="current-password" required /></div>
           <div><button className="btn" disabled={busy}>{busy ? 'Signing in' : 'Sign in'}</button>{error && <p className="error" role="alert">{error}</p>}</div>
-        </fieldset>
+        </div>
       </form>
     </div>
   )

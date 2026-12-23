@@ -10,6 +10,12 @@ const SHORT = { 'Everyone at UAP': 'All of UAP', 'This department only': 'This d
 
 const SLOT = { label: '', venue: '', date: '', start: '', end: '' }
 
+// A titled group of fields. Not a <fieldset>: Safari draws its title across the top edge of the box.
+function Box({ title, className = '', children }) {
+  const id = useId()
+  return <div className={`box ${className}`} role="group" aria-labelledby={id}><h2 id={id}>{title}</h2>{children}</div>
+}
+
 function Field({ label, error, className = '', children }) {
   const id = useId()
   return (
@@ -91,8 +97,7 @@ export default function EventForm({ initial, action, onSave }) {
   return (
     <form className="form" ref={ref} onSubmit={save} noValidate>
       <div className="form-cols">
-        <fieldset className="form-event">
-          <legend>The event</legend>
+        <Box title="The event" className="form-event">
           {text('title', 'Event name')}
           <div className="two">
             <Field label="Who is it from?" error={errors.dept}>
@@ -111,11 +116,10 @@ export default function EventForm({ initial, action, onSave }) {
             {text('speaker', 'Speaker (optional)')}
             <FileField label="Event poster" hint="JPG, PNG or WebP. Tall 3:4 fits best." accept="image/jpeg,image/png,image/webp" file={form.poster} error={errors.poster} onFile={(f) => set('poster', f)} />
           </div>
-        </fieldset>
+        </Box>
 
         <div className="form-side">
-          <fieldset>
-            <legend>Time and place</legend>
+          <Box title="Time and place">
             {form.sessions.map((s, i) => (
               <div className={several ? 'session many' : 'session'} key={s.key} role={several ? 'group' : undefined} aria-label={several ? `Session ${i + 1}` : undefined}>
                 {several && (
@@ -139,17 +143,16 @@ export default function EventForm({ initial, action, onSave }) {
             <div role="status">
               {clashes.map((c) => <p className="warn" key={c.id + c.venue + c.date + c.start}>{c.title} is already in the {c.venue.toLowerCase()} on {formatDate(c.date)}, {formatTime(c.start)} to {formatTime(c.end)}. Check your booking.</p>)}
             </div>
-          </fieldset>
+          </Box>
 
-          <fieldset>
-            <legend>Only admins see this</legend>
+          <Box title="Only admins see this">
             <div className="two beside">
               {text('faculty', 'Faculty contact', { placeholder: 'Name, dept.' })}
               {text('contactName', 'Your name', { autoComplete: 'name' })}
               <FileField label="Proof of approval" hint="Signed letter or room booking. Photo, or PDF up to 5 MB." accept="image/jpeg,image/png,image/webp,application/pdf" file={form.proof} error={errors.proof} onFile={(f) => set('proof', f)} />
             </div>
             {text('contactEmail', 'Your email', { type: 'email', autoComplete: 'email' })}
-          </fieldset>
+          </Box>
 
           <div className="actions">
             <button className="btn" disabled={state.busy}>{state.busy ? 'Sending' : action}</button>
