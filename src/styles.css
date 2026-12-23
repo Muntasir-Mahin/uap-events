@@ -337,20 +337,65 @@ dl { display: grid; grid-template-columns: repeat(auto-fit, minmax(210px, 1fr));
 .nothing { padding: 12px 0 28px; font-size: 1.125rem; }
 
 /* Forms and requests */
-.session { display: grid; gap: 16px; }
-.session.many { padding: 18px; border-radius: 10px; background: var(--ground); }
+.session { display: grid; gap: 14px; }
+.session.many { padding: 14px; border-radius: 10px; background: var(--ground); }
 .session-head { display: flex; justify-content: space-between; align-items: center; }
 .session-head h3 { font-size: 1.1875rem; }
 .page { max-width: 900px; padding: 136px var(--side) 96px; margin: 0 auto; }
 .page > h1 { font-size: clamp(2.25rem, 5vw, 4rem); overflow-wrap: break-word; }
 .lead { margin: 14px 0 28px; font-size: 1.1875rem; max-width: 60ch; }
-.form { display: grid; gap: 12px; }
-.form fieldset { background: var(--paper); border-radius: 14px; padding: clamp(18px, 3vw, 32px); display: grid; gap: 20px; }
-.form legend { padding: 0; float: left; width: 100%; font-size: 2rem; }
-.form legend + * { clear: both; }
-.two { display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 20px; align-items: start; }
+.page.submit { max-width: calc(1240px + 2 * var(--side)); padding-top: 104px; }
+.submit > h1 { font-size: clamp(2rem, 4vw, 3.25rem); }
+.submit .lead { margin: 8px 0 18px; font-size: 1.0625rem; }
+/* The form looks at its own width, because it also opens inside the admin page */
+.form { container-type: inline-size; }
+.form-cols, .form-side { display: grid; gap: 12px; align-content: start; }
+.form fieldset { background: var(--paper); border-radius: 14px; padding: 18px; display: flex; flex-direction: column; gap: 14px; }
+.form legend { padding: 0; float: left; width: 100%; font-size: 1.625rem; }
+.form :is(input, select, textarea) { padding-inline: 10px; font-size: 1rem; }
+.form input:is([type='date'], [type='time']) { padding-inline: 8px; }
+.form input::-webkit-calendar-picker-indicator { margin-inline-start: 2px; }
+/* Our own arrow, so a long choice ends in dots instead of running under it */
+.form select { -webkit-appearance: none; appearance: none; padding-right: 28px; text-overflow: ellipsis; background: var(--paper) url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 12 8'%3E%3Cpath d='m1.5 1.5 4.5 4.5 4.5-4.5' fill='none' stroke='%2314232a' stroke-width='2' stroke-linecap='round' stroke-linejoin='round'/%3E%3C/svg%3E") no-repeat right 10px center / 11px; }
+.form .actions { margin-top: 6px; }
+.form .actions .btn { flex: 1 0 auto; }
+.more { display: flex; flex-wrap: wrap; align-items: center; justify-content: space-between; gap: 0 16px; margin-block: -6px; }
+.more .hint { margin: 0; }
+.more .link { min-height: 44px; font-weight: 600; }
+.form [role='status']:empty { margin-top: -14px; }
+@container (max-width: 480px) {
+  .form fieldset { padding: 16px; }
+  .session.many { padding: 12px; }
+  .form .field > label { font-size: 1rem; }
+  .form .beside { grid-template-columns: minmax(0, 11fr) minmax(0, 10fr); }
+  .form select { padding-inline: 7px 22px; background-position-x: right 8px; }
+  /* No calendar or clock icon here, so the whole date fits. A tap anywhere in the box opens the picker. */
+  .field input:is([type='date'], [type='time']) { position: relative; }
+  .form input::-webkit-calendar-picker-indicator { position: absolute; inset: 0; width: 100%; height: 100%; margin: 0; padding: 0; opacity: 0; }
+}
+@container (min-width: 640px) {
+  .form-cols { grid-template-columns: repeat(2, minmax(0, 1fr)); }
+  .form fieldset { padding: 20px 22px 22px; }
+  /* The description and the poster box fill the height the other column leaves, up to a sensible size */
+  .field:has(textarea) { flex: 1; max-height: 300px; display: flex; flex-direction: column; }
+  .field textarea { flex: 1; }
+  .form-event .beside { flex: 1; max-height: 300px; }
+}
+/* On a laptop the whole form fits on one screen */
+@container (min-width: 1060px) {
+  .form-cols { grid-template-columns: repeat(3, minmax(0, 1fr)); grid-template-rows: auto 1fr; }
+  .form-side { display: contents; }
+  .form-event, .form-side > fieldset:first-child { grid-row: span 2; }
+  .form-side > fieldset:first-child { align-self: start; }
+  .form .actions { grid-column: 3; align-self: start; margin-top: 0; }
+}
+.two { display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 14px 12px; align-items: start; }
 .field > label, .decide > label { display: block; font-weight: 600; margin-bottom: 5px; }
-.field input:not([type='file']), .field select, .field textarea, .decide textarea { width: 100%; }
+.field input:not([type='file']), .field select, .field textarea, .decide textarea { width: 100%; min-width: 0; }
+.field textarea { display: block; min-height: 94px; max-height: 320px; field-sizing: content; }
+/* iPhones give date and time boxes a width of their own, which would push them out of a narrow column */
+.field input:is([type='date'], [type='time']) { -webkit-appearance: none; appearance: none; }
+.field input::-webkit-date-and-time-value { text-align: left; }
 .hint { color: var(--muted); font-size: 0.9875rem; margin-bottom: 6px; }
 .error { color: var(--red); font-weight: 600; margin-top: 5px; }
 [aria-invalid='true'] { border-color: var(--red) !important; box-shadow: 0 0 0 1px var(--red); }
@@ -358,8 +403,19 @@ dl { display: grid; grid-template-columns: repeat(auto-fit, minmax(210px, 1fr));
 .file { display: grid; gap: 10px; }
 .file input { width: 100%; padding: 6px 0; }
 .file input::file-selector-button { font: inherit; font-weight: 600; margin-right: 12px; padding: 8px 14px; border: 1.5px solid var(--ink); border-radius: 8px; background: none; cursor: pointer; }
-.file-picked { display: flex; align-items: center; gap: 12px; overflow-wrap: anywhere; }
-.file-picked img, .pdf { width: 72px; height: 96px; object-fit: cover; background: var(--ground); }
+.beside { grid-template-rows: auto 1fr; }
+.tall { grid-area: 1 / 2 / span 2; align-self: stretch; display: flex; flex-direction: column; }
+.pick { flex: 1; position: relative; display: flex; flex-direction: column; justify-content: center; gap: 8px; padding: 10px 12px; border: 1.5px dashed #75858a; border-radius: 10px; }
+.pick:hover { border-color: var(--ink); background: var(--ground); }
+.pick:focus-within { outline: 3px solid var(--ink); outline-offset: 3px; }
+.pick:has([aria-invalid='true']) { border-style: solid; border-color: var(--red); box-shadow: 0 0 0 1px var(--red); }
+.pick input { position: absolute; inset: 0; width: 100%; height: 100%; opacity: 0; cursor: pointer; }
+.pick svg { display: block; margin-left: -4px; }
+.pick p { line-height: 1.3; }
+.pick b, .pick p span { display: block; }
+.pick b { overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+.pick p span { color: var(--muted); font-size: 0.9375rem; }
+.pick img, .pdf { width: 60px; height: 80px; border-radius: 4px; object-fit: cover; background: var(--ground); }
 .pdf { display: grid; place-items: center; font-weight: 700; flex: none; }
 .verdict { border-radius: 14px; background: var(--paper); padding: clamp(20px, 3vw, 32px); }
 .verdict h2 { font-size: 2rem; margin-bottom: 8px; }
@@ -469,7 +525,6 @@ blockquote b { display: block; }
   .brand { font-size: min(1.375rem, 5.8vw); }
   .nav-home, .site .btn span { display: none; }
   .site .btn { min-height: 44px; padding: 8px clamp(14px, 5vw, 20px); }
-  .two { grid-template-columns: minmax(0, 1fr); }
   .evidence { gap: 12px; }
   .wall, .finished ul { grid-template-columns: 1fr 1fr; gap: 28px 18px; }
   .filters { width: 100%; }

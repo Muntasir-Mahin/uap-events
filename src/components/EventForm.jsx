@@ -5,28 +5,35 @@ import { useObjectUrl, useStore } from '../lib/hooks'
 
 const EMPTY = { title: '', dept: '', organiser: '', about: '', speaker: '', audience: AUDIENCES[0], poster: null, proof: null, contactName: '', contactEmail: '', faculty: '' }
 
+// Shorter words for the half-width box; the full ones are what gets saved
+const SHORT = { 'Everyone at UAP': 'All of UAP', 'This department only': 'This department', 'Open to the public': 'Public' }
+
 const SLOT = { label: '', venue: '', date: '', start: '', end: '' }
 
-function Field({ label, hint, error, children }) {
+function Field({ label, error, className = '', children }) {
   const id = useId()
   return (
-    <div className="field">
+    <div className={`field ${className}`}>
       <label htmlFor={id}>{label}</label>
-      {hint && <p className="hint" id={`${id}-h`}>{hint}</p>}
-      {children({ id, 'aria-invalid': !!error, 'aria-describedby': [hint && `${id}-h`, error && `${id}-e`].filter(Boolean).join(' ') || undefined })}
+      {children({ id, 'aria-invalid': !!error, 'aria-describedby': error ? `${id}-e` : undefined })}
       {error && <p className="error" id={`${id}-e`}>{error}</p>}
     </div>
   )
 }
 
+// A tall box that sits beside two ordinary fields
 function FileField({ label, hint, error, file, accept, onFile }) {
   const url = useObjectUrl(file?.type?.startsWith('image/') ? file : null)
   return (
-    <Field label={label} hint={hint} error={error}>
+    <Field label={label} error={error} className="tall">
       {(p) => (
-        <div className="file">
-          {file && <div className="file-picked">{url ? <img src={url} alt="" /> : <span className="pdf">{file.type === 'application/pdf' ? 'PDF' : 'Photo'}</span>}<span>{file.name ?? 'Current file'}</span></div>}
-          <input {...p} type="file" accept={accept} onChange={(e) => e.target.files[0] && onFile(e.target.files[0])} />
+        <div className="pick">
+          {file
+            ? url ? <img src={url} alt="" /> : <span className="pdf">{file.type === 'application/pdf' ? 'PDF' : 'Photo'}</span>
+            : <svg viewBox="0 0 24 24" width="26" height="26" aria-hidden="true"><path d="M12 4v16M4 12h16" stroke="currentColor" strokeWidth="2.4" strokeLinecap="round" /></svg>}
+          <p id={`${p.id}-f`}><b>{file ? file.name ?? 'Current file' : 'Choose file'}</b><span>{file ? 'Change file' : hint}</span></p>
+          {/* The input lies over the whole box, so a tap or a dropped file lands on it anywhere */}
+          <input {...p} aria-describedby={[`${p.id}-f`, p['aria-describedby']].filter(Boolean).join(' ')} type="file" accept={accept} onChange={(e) => e.target.files[0] && onFile(e.target.files[0])} />
         </div>
       )}
     </Field>
@@ -61,7 +68,7 @@ export default function EventForm({ initial, action, onSave }) {
   )
   const several = form.sessions.length > 1
   const bind = (key) => (p) => ({ ...p, value: form[key] ?? '', onChange: (e) => set(key, e.target.value) })
-  const text = (key, label, hint, extra) => <Field label={label} hint={hint} error={errors[key]}>{(p) => <input {...bind(key)(p)} {...extra} />}</Field>
+  const text = (key, label, extra) => <Field label={label} error={errors[key]}>{(p) => <input {...bind(key)(p)} {...extra} />}</Field>
   const choose = (key, label, options) => (
     <Field label={label} error={errors[key]}>
       {(p) => <select {...bind(key)(p)}><option value="" disabled>Choose</option>{options.map(([v, l]) => <option key={v} value={v}>{l}</option>)}</select>}
@@ -83,75 +90,72 @@ export default function EventForm({ initial, action, onSave }) {
 
   return (
     <form className="form" ref={ref} onSubmit={save} noValidate>
-      <fieldset>
-        <legend>The event</legend>
-        {text('title', 'Event name')}
-        <div className="two">
-          <Field label="Who is the event from?" error={errors.dept}>
-            {(p) => (
-              <select {...bind('dept')(p)} onChange={(e) => { set('dept', e.target.value); if (!audiencesFor(e.target.value).includes(form.audience)) set('audience', AUDIENCES[0]) }}>
-                <option value="" disabled>Choose</option>
-                {[['Central clubs, ceremonies, conferences', ACROSS], ['One department', DEPARTMENTS]].map(([label, list]) => <optgroup key={label} label={label}>{list.map((d) => <option key={d.id} value={d.id}>{d.full}</option>)}</optgroup>)}
-              </select>
-            )}
-          </Field>
-          {text('organiser', 'Club, office or team')}
-        </div>
-        <Field label="What will happen" error={errors.about}>{(p) => <textarea rows="4" {...bind('about')(p)} />}</Field>
-        <div className="two">
-          {text('speaker', 'Speaker (optional)')}
-          {choose('audience', 'Who can attend', audiencesFor(form.dept).map((a) => [a, a]))}
-        </div>
-      </fieldset>
+      <div className="form-cols">
+        <fieldset className="form-event">
+          <legend>The event</legend>
+          {text('title', 'Event name')}
+          <div className="two">
+            <Field label="Who is it from?" error={errors.dept}>
+              {(p) => (
+                <select {...bind('dept')(p)} onChange={(e) => { set('dept', e.target.value); if (!audiencesFor(e.target.value).includes(form.audience)) set('audience', AUDIENCES[0]) }}>
+                  <option value="" disabled>Choose</option>
+                  {[['Central clubs, ceremonies, conferences', ACROSS], ['One department', DEPARTMENTS]].map(([label, list]) => <optgroup key={label} label={label}>{list.map((d) => <option key={d.id} value={d.id}>{d.full}</option>)}</optgroup>)}
+                </select>
+              )}
+            </Field>
+            {text('organiser', 'Club or office')}
+          </div>
+          <Field label="What will happen" error={errors.about}>{(p) => <textarea rows="3" {...bind('about')(p)} />}</Field>
+          <div className="two beside">
+            {choose('audience', 'Who can attend', audiencesFor(form.dept).map((a) => [a, SHORT[a]]))}
+            {text('speaker', 'Speaker (optional)')}
+            <FileField label="Event poster" hint="JPG, PNG or WebP. Tall 3:4 fits best." accept="image/jpeg,image/png,image/webp" file={form.poster} error={errors.poster} onFile={(f) => set('poster', f)} />
+          </div>
+        </fieldset>
 
-      <fieldset>
-        <legend>Time and place</legend>
-        {form.sessions.map((s, i) => (
-          <div className={several ? 'session many' : 'session'} key={s.key} role={several ? 'group' : undefined} aria-label={several ? `Session ${i + 1}` : undefined}>
-            {several && (
-              <div className="session-head"><h3>Session {i + 1}</h3><button type="button" className="link" aria-label={`Remove session ${i + 1}`} onClick={() => setSessions((list) => list.filter((x) => x.key !== s.key))}>Remove</button></div>
+        <div className="form-side">
+          <fieldset>
+            <legend>Time and place</legend>
+            {form.sessions.map((s, i) => (
+              <div className={several ? 'session many' : 'session'} key={s.key} role={several ? 'group' : undefined} aria-label={several ? `Session ${i + 1}` : undefined}>
+                {several && (
+                  <div className="session-head"><h3>Session {i + 1}</h3><button type="button" className="link" aria-label={`Remove session ${i + 1}`} onClick={() => setSessions((list) => list.filter((x) => x.key !== s.key))}>Remove</button></div>
+                )}
+                {several && slot(i, 'label', 'What happens in it (optional)', 'text')}
+                <div className="two">
+                  {slot(i, 'venue', 'Place')}
+                  {slot(i, 'date', 'Date', 'date')}
+                  {slot(i, 'start', 'Starts', 'time')}
+                  {slot(i, 'end', 'Ends', 'time')}
+                </div>
+              </div>
+            ))}
+            {form.sessions.length < MAX_SESSIONS && (
+              <div className="more">
+                <p className="hint">Another day or place?</p>
+                <button type="button" className="link" onClick={() => setSessions((list) => [...list, { ...SLOT, date: list.at(-1).date, key: crypto.randomUUID() }])}>Add a session</button>
+              </div>
             )}
-            {several && slot(i, 'label', 'What happens in this session (optional)', 'text')}
-            <div className="two">
-              {slot(i, 'venue', 'Place')}
-              {slot(i, 'date', 'Date', 'date')}
-              {slot(i, 'start', 'Starts', 'time')}
-              {slot(i, 'end', 'Ends', 'time')}
+            <div role="status">
+              {clashes.map((c) => <p className="warn" key={c.id + c.venue + c.date + c.start}>{c.title} is already in the {c.venue.toLowerCase()} on {formatDate(c.date)}, {formatTime(c.start)} to {formatTime(c.end)}. Check your booking.</p>)}
             </div>
+          </fieldset>
+
+          <fieldset>
+            <legend>Only admins see this</legend>
+            <div className="two beside">
+              {text('faculty', 'Faculty contact', { placeholder: 'Name, dept.' })}
+              {text('contactName', 'Your name', { autoComplete: 'name' })}
+              <FileField label="Proof of approval" hint="Signed letter or room booking. Photo, or PDF up to 5 MB." accept="image/jpeg,image/png,image/webp,application/pdf" file={form.proof} error={errors.proof} onFile={(f) => set('proof', f)} />
+            </div>
+            {text('contactEmail', 'Your email', { type: 'email', autoComplete: 'email' })}
+          </fieldset>
+
+          <div className="actions">
+            <button className="btn" disabled={state.busy}>{state.busy ? 'Sending' : action}</button>
+            {state.error && <p className="error" role="alert">{state.error}</p>}
           </div>
-        ))}
-        {form.sessions.length < MAX_SESSIONS && (
-          <div>
-            <p className="hint">Does the event move to another place, or run on another day? Add a session for each one.</p>
-            <button type="button" className="btn quiet" onClick={() => setSessions((list) => [...list, { ...SLOT, date: list.at(-1).date, key: crypto.randomUUID() }])}>Add another session</button>
-          </div>
-        )}
-        <div role="status">
-          {clashes.map((c) => <p className="warn" key={c.id + c.venue + c.date + c.start}>{c.title} is already in the {c.venue.toLowerCase()} on {formatDate(c.date)}, {formatTime(c.start)} to {formatTime(c.end)}. Check your booking.</p>)}
         </div>
-      </fieldset>
-
-      <fieldset>
-        <legend>Poster and proof</legend>
-        <div className="two">
-          <FileField label="Event poster" hint="Students will see this. JPG, PNG or WebP. A tall 3:4 shape fits the board best." accept="image/jpeg,image/png,image/webp" file={form.poster} error={errors.poster} onFile={(f) => set('poster', f)} />
-          <FileField label="Proof of approval" hint="Only admins see this. A signed letter or room booking. Photo, or PDF up to 5 MB." accept="image/jpeg,image/png,image/webp,application/pdf" file={form.proof} error={errors.proof} onFile={(f) => set('proof', f)} />
-        </div>
-        {text('faculty', 'Faculty member who can confirm this', 'Name and department. Only admins see this.')}
-      </fieldset>
-
-      <fieldset>
-        <legend>Your details</legend>
-        <p className="hint">Only admins see these. They will use them if they have a question.</p>
-        <div className="two">
-          {text('contactName', 'Your name', null, { autoComplete: 'name' })}
-          {text('contactEmail', 'Your email', null, { type: 'email', autoComplete: 'email' })}
-        </div>
-      </fieldset>
-
-      <div className="actions">
-        <button className="btn" disabled={state.busy}>{state.busy ? 'Sending' : action}</button>
-        {state.error && <p className="error" role="alert">{state.error}</p>}
       </div>
     </form>
   )
